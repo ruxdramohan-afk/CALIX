@@ -2,6 +2,25 @@
 
 All notable changes to **PrismCalc** will be documented in this file.
 
+## [1.2.0] - 2026-12-28
+
+### Fixed
+- **History Delete Icon & Swipe-to-Delete**: Replaced the clipped `28.dp` `IconButton` with a properly sized `40.dp` circular delete button, restricted `SwipeToDismissBox` background icon to appear only while actively dragging, and disabled accidental left-to-right dismiss.
+- **History Timestamps**: Fixed timestamp formatting to display exact, accurate local date/time (`Today, 3:42 PM`, `Yesterday, 3:42 PM`, `28 Dec, 3:42 PM`).
+- **History Persistence Resilience**: Hardened `PreferencesStore.loadHistory()` to skip any single malformed entry instead of dropping the whole history list on restart.
+- **Smart History Insertion**: Tapping a history entry now inserts **only** its numeric result into the active expression (e.g., `250+` + `750` → `250+750` with live preview `= 1000`), automatically wrapping negative results in parentheses after operators (`250+(-50)`).
+- **Rapid-Tap Haptic Feedback**: Switched from throttled `Vibrator.vibrate()` on `onClick` (`ACTION_UP`) to native, zero-latency `View.performHapticFeedback()` (`KEYBOARD_PRESS`, `CLOCK_TICK`, `CONFIRM` with `FLAG_IGNORE_VIEW_SETTING`) triggered immediately on `PressInteraction.Press` (`ACTION_DOWN`).
+- **Accent Color Chip Clipping**: Fixed selected accent chip scaling outside its scroll container bounds by keeping every chip inside a fixed `48.dp` slot and animating the inner swatch/selection ring cleanly inside.
+
+### Improved
+- **Material You Theme Redesign**: Connected `MATERIAL_YOU` directly to Android 12+ `dynamicScheme` tonal hierarchy (`surfaceContainerLowest/High`, `secondaryContainer`, `tertiaryContainer`, `primary`) with subtle glass-like rim depth and clear Operator/Equals differentiation (plus a cohesive tonal fallback on Android < 12).
+- **Light Mode Refinement**: Reduced harsh pure-white glare in Liquid Glass Light Mode with softer slate-blue frosted surfaces, balanced borders, and stronger accessible text contrast.
+- **Conditional Accent Settings**: Custom accent color picker now smoothly hides for wallpaper-derived themes (*Dynamic* & *Material You* on Android 12+) and the fixed *Pastel* palette, displaying a clear status note while preserving the user's saved accent preference.
+- **Pull-Down-to-Open-History Gesture**: Added a subtle drag handle cue at the top of the display panel with rubber-band spring feedback and smart axis locking so vertical pull-down opens History without conflicting with horizontal swipe-to-delete.
+
+### Versioning
+- Bumped `versionCode` to `3` and `versionName` to `1.2.0`.
+
 ## [1.1.0] - 2026-12-28
 
 ### Performance & Refresh Rate

@@ -4,11 +4,13 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,7 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -33,6 +34,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +50,7 @@ import com.example.liquidglasscalculator.ui.components.AppHaptics
 import com.example.liquidglasscalculator.ui.components.AppIcons
 import com.example.liquidglasscalculator.ui.theme.LocalCalcPalette
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -56,7 +59,7 @@ import java.util.Locale
 fun HistorySheet(
   entries: List<HistoryEntry>,
   haptics: AppHaptics,
-  onRestore: (HistoryEntry) -> Unit,
+  onInsertResult: (HistoryEntry) -> Unit,
   onDelete: (Long) -> Unit,
   onClearAll: () -> Unit,
   onDismiss: () -> Unit
@@ -91,7 +94,7 @@ fun HistorySheet(
             color = palette.textPrimary
           )
           Text(
-            text = if (entries.isEmpty()) "No calculations yet" else "Tap to restore • Swipe to delete",
+            text = if (entries.isEmpty()) "No calculations yet" else "Tap to insert result • Swipe to delete",
             fontSize = 12.sp,
             color = palette.textMuted
           )
@@ -153,6 +156,10 @@ fun HistorySheet(
         ) {
           items(items = entries, key = { it.id }) { entry ->
             val dismissState = rememberSwipeToDismissBoxState()
+            val formattedTime = remember(entry.timestampMillis) {
+              formatTimestamp(entry.timestampMillis)
+            }
+
             LaunchedEffect(dismissState.currentValue) {
               if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart ||
                 dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd
@@ -165,30 +172,29 @@ fun HistorySheet(
             SwipeToDismissBox(
               modifier = Modifier.animateItem(),
               state = dismissState,
+              enableDismissFromStartToEnd = false,
               backgroundContent = {
+                val isDragging = dismissState.targetValue != SwipeToDismissBoxValue.Settled
                 val bgColor by animateColorAsState(
-                  targetValue = if (dismissState.targetValue != SwipeToDismissBoxValue.Settled) {
-                    palette.danger.copy(alpha = 0.25f)
-                  } else {
-                    Color.Transparent
-                  },
+                  targetValue = if (isDragging) palette.danger.copy(alpha = 0.22f) else Color.Transparent,
                   label = "dismiss_bg"
                 )
                 Box(
                   modifier = Modifier
-                    .fillMaxWidth()
-                    .height(72.dp)
+                    .fillMaxSize()
                     .clip(RoundedCornerShape(20.dp))
                     .background(bgColor)
                     .padding(horizontal = 20.dp),
                   contentAlignment = Alignment.CenterEnd
                 ) {
-                  Icon(
-                    imageVector = AppIcons.Delete,
-                    contentDescription = "Delete",
-                    tint = palette.danger,
-                    modifier = Modifier.size(20.dp)
-                  )
+                  if (isDragging) {
+                    Icon(
+                      imageVector = AppIcons.Delete,
+                      contentDescription = "Delete",
+                      tint = palette.danger,
+                      modifier = Modifier.size(20.dp)
+                    )
+                  }
                 }
               }
             ) {
@@ -200,11 +206,11 @@ fun HistorySheet(
                   .border(1.dp, palette.divider, RoundedCornerShape(20.dp))
                   .clickable {
                     haptics.tap()
-                    onRestore(entry)
+                    onInsertResult(entry)
                   }
-                  .padding(horizontal = 16.dp, vertical = 14.dp)
+                  .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp)
                   .semantics {
-                    contentDescription = "Restore ${entry.expression} equals ${entry.result}"
+                    contentDescription = "Insert result ${entry.result} from ${entry.expression}"
                   },
                 verticalAlignment = Alignment.CenterVertically
               ) {
@@ -225,28 +231,36 @@ fun HistorySheet(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                   )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(horizontalAlignment = Alignment.End) {
+                  Spacer(modifier = Modifier.height(4.dp))
                   Text(
-                    text = formatTimestamp(entry.timestampMillis),
+                    text = formattedTime,
                     fontSize = 11.sp,
                     color = palette.textMuted
                   )
-                  IconButton(
-                    onClick = {
-                      haptics.operator()
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                // Properly sized, unclipped circular delete button with generous touch target
+                Box(
+                  modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(palette.pillTrack)
+                    .clickable(
+                      interactionSource = remember { MutableInteractionSource() },
+                      indication = null
+                    ) {
+                      haptics.action()
                       onDelete(entry.id)
-                    },
-                    modifier = Modifier.size(28.dp)
-                  ) {
-                    Icon(
-                      imageVector = AppIcons.Delete,
-                      contentDescription = "Delete entry",
-                      tint = palette.textMuted,
-                      modifier = Modifier.size(16.dp)
-                    )
-                  }
+                    }
+                    .semantics { contentDescription = "Delete history item ${entry.expression}" },
+                  contentAlignment = Alignment.Center
+                ) {
+                  Icon(
+                    imageVector = AppIcons.Delete,
+                    contentDescription = null,
+                    tint = palette.danger.copy(alpha = 0.85f),
+                    modifier = Modifier.size(18.dp)
+                  )
                 }
               }
             }
@@ -258,12 +272,29 @@ fun HistorySheet(
 }
 
 private fun formatTimestamp(millis: Long): String {
-  val now = System.currentTimeMillis()
-  val diffMin = ((now - millis) / 60_000L).coerceAtLeast(0)
+  if (millis <= 0L) return "Unknown time"
+  val date = Date(millis)
+  val nowCal = Calendar.getInstance()
+  val itemCal = Calendar.getInstance().apply { time = date }
+  val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
+  val timeStr = timeFormat.format(date)
+
   return when {
-    diffMin < 1 -> "Just now"
-    diffMin < 60 -> "${diffMin}m ago"
-    diffMin < 24 * 60 -> "${diffMin / 60}h ago"
-    else -> SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(millis))
+    nowCal.get(Calendar.YEAR) == itemCal.get(Calendar.YEAR) &&
+      nowCal.get(Calendar.DAY_OF_YEAR) == itemCal.get(Calendar.DAY_OF_YEAR) -> {
+      "Today, $timeStr"
+    }
+    nowCal.get(Calendar.YEAR) == itemCal.get(Calendar.YEAR) &&
+      nowCal.get(Calendar.DAY_OF_YEAR) - itemCal.get(Calendar.DAY_OF_YEAR) == 1 -> {
+      "Yesterday, $timeStr"
+    }
+    nowCal.get(Calendar.YEAR) == itemCal.get(Calendar.YEAR) -> {
+      val dayFormat = SimpleDateFormat("d MMM", Locale.getDefault())
+      "${dayFormat.format(date)}, $timeStr"
+    }
+    else -> {
+      val fullFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+      "${fullFormat.format(date)}, $timeStr"
+    }
   }
 }

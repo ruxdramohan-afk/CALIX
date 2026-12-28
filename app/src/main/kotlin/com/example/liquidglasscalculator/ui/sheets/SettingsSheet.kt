@@ -127,53 +127,107 @@ fun SettingsSheet(
         }
       )
 
-      // Accent Color Picker
-      SectionLabel("Accent Color")
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-      ) {
-        AccentPreset.entries.forEach { preset ->
-          val isSelected = preferences.accentPreset == preset
-          val color = if (palette.isDark) preset.darkColor else preset.lightColor
-          val scale by animateFloatAsState(
-            targetValue = if (isSelected) 1.12f else 1f,
-            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-            label = "accent_scale"
-          )
+      // Conditional Accent Color Picker (hidden when theme derives colors from wallpaper or fixed pastel palette)
+      val isSystemDynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
+        (preferences.themeStyle == AppThemeStyle.DYNAMIC || preferences.themeStyle == AppThemeStyle.MATERIAL_YOU)
+      val supportsCustomAccent = preferences.themeStyle != AppThemeStyle.PASTEL && !isSystemDynamic
 
-          Box(
+      androidx.compose.animation.AnimatedVisibility(
+        visible = supportsCustomAccent,
+        enter = androidx.compose.animation.expandVertically(AppMotion.spatialSpring()) +
+          androidx.compose.animation.fadeIn(AppMotion.quickFade()),
+        exit = androidx.compose.animation.shrinkVertically(AppMotion.spatialSpring()) +
+          androidx.compose.animation.fadeOut(AppMotion.quickFade())
+      ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          SectionLabel("Accent Color")
+          Row(
             modifier = Modifier
-              .size(44.dp)
-              .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-              }
-              .clip(CircleShape)
-              .background(color)
-              .border(
-                width = if (isSelected) 2.5.dp else 1.dp,
-                color = if (isSelected) palette.textPrimary else Color.White.copy(alpha = 0.25f),
-                shape = CircleShape
-              )
-              .clickable {
-                haptics.tap()
-                onUpdatePreferences(preferences.copy(accentPreset = preset))
-              },
-            contentAlignment = Alignment.Center
+              .fillMaxWidth()
+              .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
           ) {
-            if (isSelected) {
-              Icon(
-                imageVector = AppIcons.Check,
-                contentDescription = "${preset.displayName} selected",
-                tint = color.contrastContent(),
-                modifier = Modifier.size(20.dp)
+            AccentPreset.entries.forEach { preset ->
+              val isSelected = preferences.accentPreset == preset
+              val color = if (palette.isDark) preset.darkColor else preset.lightColor
+              val innerSize by androidx.compose.animation.core.animateDpAsState(
+                targetValue = if (isSelected) 34.dp else 38.dp,
+                animationSpec = AppMotion.tactileSpring(),
+                label = "accent_inner_size"
               )
+              val ringAlpha by animateFloatAsState(
+                targetValue = if (isSelected) 1f else 0f,
+                animationSpec = AppMotion.quickFade(),
+                label = "accent_ring_alpha"
+              )
+
+              // Fixed 48.dp slot prevents any edge clipping or sibling shift during selection
+              Box(
+                modifier = Modifier
+                  .size(48.dp)
+                  .clip(CircleShape)
+                  .clickable {
+                    haptics.tap()
+                    onUpdatePreferences(preferences.copy(accentPreset = preset))
+                  },
+                contentAlignment = Alignment.Center
+              ) {
+                if (ringAlpha > 0.01f) {
+                  Box(
+                    modifier = Modifier
+                      .size(44.dp)
+                      .graphicsLayer { alpha = ringAlpha }
+                      .border(2.dp, palette.textPrimary, CircleShape)
+                  )
+                }
+                Box(
+                  modifier = Modifier
+                    .size(innerSize)
+                    .clip(CircleShape)
+                    .background(color)
+                    .border(
+                      width = 1.dp,
+                      color = if (palette.isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.12f),
+                      shape = CircleShape
+                    ),
+                  contentAlignment = Alignment.Center
+                ) {
+                  if (isSelected) {
+                    Icon(
+                      imageVector = AppIcons.Check,
+                      contentDescription = "${preset.displayName} selected",
+                      tint = color.contrastContent(),
+                      modifier = Modifier.size(17.dp)
+                    )
+                  }
+                }
+              }
             }
           }
         }
+      }
+
+      androidx.compose.animation.AnimatedVisibility(
+        visible = !supportsCustomAccent,
+        enter = androidx.compose.animation.expandVertically(AppMotion.spatialSpring()) +
+          androidx.compose.animation.fadeIn(AppMotion.quickFade()),
+        exit = androidx.compose.animation.shrinkVertically(AppMotion.spatialSpring()) +
+          androidx.compose.animation.fadeOut(AppMotion.quickFade())
+      ) {
+        Text(
+          text = if (isSystemDynamic) {
+            "Accent colors follow your device wallpaper automatically."
+          } else {
+            "Pastel theme uses a curated fixed color palette."
+          },
+          fontSize = 12.sp,
+          color = palette.textMuted,
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.pillTrack)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+        )
       }
 
       // Haptic Feedback Toggle

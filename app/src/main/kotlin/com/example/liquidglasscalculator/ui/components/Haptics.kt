@@ -1,81 +1,60 @@
 package com.example.liquidglasscalculator.ui.components
 
-import android.content.Context
 import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 
+/**
+ * Low-latency, non-blocking haptic feedback built directly on Android's native
+ * View.performHapticFeedback() API so rapid consecutive taps never drop or throttle.
+ *
+ * Call directly on ACTION_DOWN / PressInteraction.Press for immediate tactile response.
+ */
 class AppHaptics(
-  private val context: Context,
   private val view: View,
   private val enabled: Boolean
 ) {
-  private val vibrator: Vibrator? by lazy {
-    try {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-        manager?.defaultVibrator
-      } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-      }
-    } catch (_: Exception) {
-      null
-    }
-  }
-
+  /** Subtle, crisp tick for digits and decimal/utility keys. */
   fun tap() {
     if (!enabled) return
-    try {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
-        vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-      } else {
-        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-      }
-    } catch (_: Exception) {
-      view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+      HapticFeedbackConstants.KEYBOARD_PRESS
+    } else {
+      HapticFeedbackConstants.KEYBOARD_TAP
     }
+    view.performHapticFeedback(constant, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
   }
 
+  /** Distinct tactile click for operators, scientific keys, and tab/toggle switches. */
   fun operator() {
     if (!enabled) return
-    try {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
-        vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK))
-      } else {
-        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-      }
-    } catch (_: Exception) {
-      view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+    val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      HapticFeedbackConstants.CLOCK_TICK
+    } else {
+      HapticFeedbackConstants.VIRTUAL_KEY
     }
+    view.performHapticFeedback(constant, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
   }
 
+  /** Slightly stronger confirmation pulse for =, AC, MC, Delete, Reset, and Share. */
   fun action() {
     if (!enabled) return
-    try {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator?.hasVibrator() == true) {
-        vibrator?.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
-      } else {
-        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-      }
-    } catch (_: Exception) {
-      view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      HapticFeedbackConstants.CONFIRM
+    } else {
+      HapticFeedbackConstants.LONG_PRESS
     }
+    view.performHapticFeedback(constant, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
   }
 }
 
 @Composable
 fun rememberAppHaptics(enabled: Boolean): AppHaptics {
-  val context = LocalContext.current
   val view = LocalView.current
-  return remember(context, view, enabled) {
-    AppHaptics(context, view, enabled)
+  return remember(view, enabled) {
+    AppHaptics(view, enabled)
   }
 }

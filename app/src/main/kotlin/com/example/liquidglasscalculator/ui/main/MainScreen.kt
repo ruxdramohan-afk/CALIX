@@ -23,9 +23,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -212,6 +213,10 @@ fun MainScreen(
             onConsumeRestore = { pendingRestore = null },
             onUpdatePreferences = onUpdatePreferences,
             onAddHistory = onAddHistory,
+            onOpenHistory = {
+              haptics.tap()
+              showHistorySheet = true
+            },
             onToast = { toastMessage = it }
           )
           1 -> EmiScreen(
@@ -254,7 +259,7 @@ fun MainScreen(
     HistorySheet(
       entries = history,
       haptics = haptics,
-      onRestore = { entry ->
+      onInsertResult = { entry ->
         pendingRestore = entry
         showHistorySheet = false
         scope.launch {
@@ -429,6 +434,7 @@ private fun CalculatorTab(
   onConsumeRestore: () -> Unit,
   onUpdatePreferences: (AppPreferences) -> Unit,
   onAddHistory: (HistoryEntry) -> Unit,
+  onOpenHistory: () -> Unit,
   onToast: (String) -> Unit
 ) {
   @Suppress("DEPRECATION")
@@ -443,12 +449,25 @@ private fun CalculatorTab(
 
   LaunchedEffect(pendingRestore) {
     if (pendingRestore != null) {
-      expression = pendingRestore.result
-      resultText = pendingRestore.result
-      justEvaluated = true
-      evalPulse++
+      val rawResult = pendingRestore.result.trim()
+      if (justEvaluated || expression.isBlank() || expression == "0") {
+        // No active partial expression — insert result cleanly
+        expression = rawResult
+      } else {
+        // Preserve existing expression, operators, numbers, and parentheses!
+        val lastChar = expression.trimEnd().lastOrNull()
+        val isAfterOperator = lastChar in listOf('+', '−', '×', '÷', '-', '*', '/', '^', '(')
+        val formattedInsert = if (rawResult.startsWith("-") && isAfterOperator) {
+          "($rawResult)"
+        } else {
+          rawResult
+        }
+        expression += formattedInsert
+      }
+      justEvaluated = false
+      resultText = expression.ifEmpty { "0" }
       onConsumeRestore()
-      onToast("Restored from history")
+      onToast("Inserted $rawResult")
     }
   }
 
@@ -685,6 +704,7 @@ private fun CalculatorTab(
             handleBackspace()
           }
         },
+        onOpenHistory = onOpenHistory,
         onCopy = {
           val toCopy = if (justEvaluated || preview == null) resultText else preview
           haptics.operator()
@@ -867,7 +887,7 @@ private fun CalculatorTab(
                 label = btn.label,
                 style = btn.style,
                 contentDesc = btn.contentDesc,
-                onClick = {
+                onPressHaptic = {
                   when (btn.style) {
                     ButtonStyle.Number -> haptics.tap()
                     ButtonStyle.Operator -> haptics.operator()
@@ -876,8 +896,8 @@ private fun CalculatorTab(
                     }
                     ButtonStyle.Equals -> haptics.action()
                   }
-                  onKeyPress(btn.label)
                 },
+                onClick = { onKeyPress(btn.label) },
                 modifier = Modifier
                   .weight(1f)
                   .height(buttonMaxHeight)
@@ -995,6 +1015,7 @@ private fun GlassDisplayPanel(
   hasMemory: Boolean,
   memoryFormatted: String,
   onSwipeBackspace: () -> Unit,
+  onOpenHistory: () -> Unit,
   onCopy: () -> Unit,
   onPaste: () -> Unit,
   modifier: Modifier = Modifier
@@ -1013,10 +1034,23 @@ private fun GlassDisplayPanel(
     }
   }
 
-  var dragAccum by remember { mutableFloatStateOf(0f) }
+  var horizAccum by remember { mutableFloatStateOf(0f) }
+  var pullAccum by remember { mutableFloatStateOf(0f) }
+  var lockedAxis by remember { mutableIntStateOf(0) } // 0=none, 1=horizontal, 2=vertical-down
+  var historyTriggered by remember { mutableStateOf(false) }
+
+  val pullVisualOffset by animateFloatAsState(
+    targetValue = if (lockedAxis == 2) (pullAccum * 0.35f).coerceIn(0f, 52f) else 0f,
+    animationSpec = AppMotion.spatialSpring(),
+    label = "pull_history_offset"
+  )
+  val handleHighlight = (pullAccum / 140f).coerceIn(0f, 1f)
 
   Box(
     modifier = modifier
+      .graphicsLayer {
+        translationY = pullVisualOffset
+      }
       .clip(shape)
       .drawWithCache {
         val fillBrush = Brush.linearGradient(
@@ -1026,7 +1060,7 @@ private fun GlassDisplayPanel(
         )
         val sheenBrush = Brush.linearGradient(
           colors = listOf(
-            Color.White.copy(alpha = if (palette.isDark) 0.10f else 0.35f),
+            Color.White.copy(alpha = if (palette.isDark) 0.10f else 0.30f),
             Color.Transparent
           ),
           start = Offset.Zero,
@@ -1050,11 +1084,10 @@ private fun GlassDisplayPanel(
               style = Stroke(width = strokeW)
             )
           }
-          // Subtle liquid-glass evaluation shimmer sweep
           val p = shimmerProgress.value
           if (p > 0f && p < 1f) {
             val sweepX = size.width * (p * 1.6f - 0.3f)
-            val sweepAlpha = (1f - abs(p - 0.5f) * 2f) * (if (palette.isDark) 0.22f else 0.35f)
+            val sweepAlpha = (1f - abs(p - 0.5f) * 2f) * (if (palette.isDark) 0.22f else 0.32f)
             drawRect(
               brush = Brush.linearGradient(
                 colors = listOf(
@@ -1070,22 +1103,74 @@ private fun GlassDisplayPanel(
         }
       }
       .pointerInput(Unit) {
-        detectHorizontalDragGestures(
-          onDragStart = { dragAccum = 0f },
-          onHorizontalDrag = { _, dragAmount ->
-            dragAccum += dragAmount
-            if (abs(dragAccum) > 72f) {
-              onSwipeBackspace()
-              dragAccum = 0f
+        detectDragGestures(
+          onDragStart = {
+            horizAccum = 0f
+            pullAccum = 0f
+            lockedAxis = 0
+            historyTriggered = false
+          },
+          onDragEnd = {
+            if (lockedAxis == 2 && !historyTriggered && pullAccum > 130f) {
+              onOpenHistory()
+            }
+            horizAccum = 0f
+            pullAccum = 0f
+            lockedAxis = 0
+            historyTriggered = false
+          },
+          onDragCancel = {
+            horizAccum = 0f
+            pullAccum = 0f
+            lockedAxis = 0
+            historyTriggered = false
+          },
+          onDrag = { _, dragAmount ->
+            if (lockedAxis == 0) {
+              if (abs(dragAmount.x) > abs(dragAmount.y) + 2f) {
+                lockedAxis = 1
+              } else if (dragAmount.y > abs(dragAmount.x) + 2f) {
+                lockedAxis = 2
+              }
+            }
+            when (lockedAxis) {
+              1 -> {
+                horizAccum += dragAmount.x
+                if (abs(horizAccum) > 72f) {
+                  onSwipeBackspace()
+                  horizAccum = 0f
+                }
+              }
+              2 -> {
+                pullAccum = (pullAccum + dragAmount.y).coerceAtLeast(0f)
+                if (!historyTriggered && pullAccum > 180f) {
+                  historyTriggered = true
+                  onOpenHistory()
+                }
+              }
             }
           }
         )
       }
       .padding(horizontal = 20.dp, vertical = 14.dp)
   ) {
+    // Subtle top pull-down cue bar for History
+    Box(
+      modifier = Modifier
+        .align(Alignment.TopCenter)
+        .width(36.dp + (18.dp * handleHighlight))
+        .height(4.dp)
+        .clip(CircleShape)
+        .background(
+          if (handleHighlight > 0.2f) palette.accent.copy(alpha = 0.4f + 0.6f * handleHighlight)
+          else palette.textMuted.copy(alpha = 0.30f)
+        )
+    )
+
     Row(
       modifier = Modifier
         .fillMaxWidth()
+        .padding(top = 12.dp)
         .align(Alignment.TopCenter),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically
@@ -1113,9 +1198,9 @@ private fun GlassDisplayPanel(
           }
         } else {
           Text(
-            text = "Swipe to delete",
+            text = if (pullAccum > 20f) "Release for history" else "Pull down for history",
             fontSize = 10.sp,
-            color = palette.textMuted.copy(alpha = 0.65f)
+            color = if (pullAccum > 20f) palette.accent else palette.textMuted.copy(alpha = 0.68f)
           )
         }
       }
@@ -1359,12 +1444,22 @@ private fun ExpressiveCalcButton(
   label: String,
   style: ButtonStyle,
   contentDesc: String,
+  onPressHaptic: () -> Unit,
   onClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
   val palette = LocalCalcPalette.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
+  val currentHaptic by androidx.compose.runtime.rememberUpdatedState(onPressHaptic)
+
+  LaunchedEffect(interactionSource) {
+    interactionSource.interactions.collect { interaction ->
+      if (interaction is PressInteraction.Press) {
+        currentHaptic()
+      }
+    }
+  }
 
   val scale by animateFloatAsState(
     targetValue = if (isPressed) 0.91f else 1f,

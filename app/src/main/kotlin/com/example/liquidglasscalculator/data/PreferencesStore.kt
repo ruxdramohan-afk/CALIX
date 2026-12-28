@@ -90,15 +90,19 @@ class PreferencesStore(context: Context) {
       val arr = JSONArray(raw)
       buildList {
         for (i in 0 until arr.length()) {
-          val obj = arr.getJSONObject(i)
-          add(
-            HistoryEntry(
-              id = obj.getLong("id"),
-              expression = obj.getString("expr"),
-              result = obj.getString("res"),
-              timestampMillis = obj.getLong("ts")
+          try {
+            val obj = arr.getJSONObject(i)
+            add(
+              HistoryEntry(
+                id = obj.optLong("id", System.nanoTime() + i),
+                expression = obj.getString("expr"),
+                result = obj.getString("res"),
+                timestampMillis = obj.optLong("ts", System.currentTimeMillis())
+              )
             )
-          )
+          } catch (_: Exception) {
+            // Skip malformed single entry instead of losing entire history
+          }
         }
       }
     } catch (_: Exception) {
