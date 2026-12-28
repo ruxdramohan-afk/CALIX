@@ -1,0 +1,137 @@
+package com.example.liquidglasscalculator.data
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import com.example.liquidglasscalculator.AngleUnit
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class AppThemeStyle(val displayName: String, val subtitle: String) {
+  LIQUID_GLASS("Liquid Glass", "Translucent orbs & frosted glass"),
+  AMOLED_BLACK("AMOLED Black", "True black high-contrast"),
+  MATERIAL_YOU("Material You", "Soft expressive tonal surfaces"),
+  PASTEL("Pastel", "Airy dreamy pastel tones"),
+  MINIMAL("Minimal", "Crisp calm monochrome"),
+  DYNAMIC("Dynamic", "Adapts to wallpaper colors")
+}
+
+enum class ThemeMode(val displayName: String) {
+  DARK("Dark"),
+  LIGHT("Light"),
+  SYSTEM("System")
+}
+
+enum class AccentPreset(val displayName: String, val darkColor: Color, val lightColor: Color) {
+  CYAN("Cyan", Color(0xFF00E5FF), Color(0xFF00838F)),
+  INDIGO("Indigo", Color(0xFF7C4DFF), Color(0xFF5E35B1)),
+  EMERALD("Emerald", Color(0xFF00E676), Color(0xFF00894B)),
+  CORAL("Coral", Color(0xFFFF6E40), Color(0xFFD84315)),
+  ROSE("Rose", Color(0xFFFF4081), Color(0xFFC2185B)),
+  AMBER("Amber", Color(0xFFFFD740), Color(0xFFF57F17)),
+  SKY("Sky", Color(0xFF448AFF), Color(0xFF1565C0))
+}
+
+data class HistoryEntry(
+  val id: Long,
+  val expression: String,
+  val result: String,
+  val timestampMillis: Long
+)
+
+data class AppPreferences(
+  val themeStyle: AppThemeStyle = AppThemeStyle.LIQUID_GLASS,
+  val themeMode: ThemeMode = ThemeMode.DARK,
+  val accentPreset: AccentPreset = AccentPreset.CYAN,
+  val hapticsEnabled: Boolean = true,
+  val angleUnit: AngleUnit = AngleUnit.DEG,
+  val currencySymbol: String = "₹",
+  val memoryValue: Double = 0.0,
+  val hasMemory: Boolean = false
+)
+
+class PreferencesStore(context: Context) {
+
+  private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+  fun loadPreferences(): AppPreferences {
+    val styleName = prefs.getString(KEY_THEME_STYLE, AppThemeStyle.LIQUID_GLASS.name)
+    val modeName = prefs.getString(KEY_THEME_MODE, ThemeMode.DARK.name)
+    val accentName = prefs.getString(KEY_ACCENT, AccentPreset.CYAN.name)
+    val angleName = prefs.getString(KEY_ANGLE_UNIT, AngleUnit.DEG.name)
+
+    return AppPreferences(
+      themeStyle = AppThemeStyle.entries.find { it.name == styleName } ?: AppThemeStyle.LIQUID_GLASS,
+      themeMode = ThemeMode.entries.find { it.name == modeName } ?: ThemeMode.DARK,
+      accentPreset = AccentPreset.entries.find { it.name == accentName } ?: AccentPreset.CYAN,
+      hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
+      angleUnit = AngleUnit.entries.find { it.name == angleName } ?: AngleUnit.DEG,
+      currencySymbol = prefs.getString(KEY_CURRENCY, "₹") ?: "₹",
+      memoryValue = prefs.getString(KEY_MEMORY, "0")?.toDoubleOrNull() ?: 0.0,
+      hasMemory = prefs.getBoolean(KEY_HAS_MEMORY, false)
+    )
+  }
+
+  fun savePreferences(p: AppPreferences) {
+    prefs.edit()
+      .putString(KEY_THEME_STYLE, p.themeStyle.name)
+      .putString(KEY_THEME_MODE, p.themeMode.name)
+      .putString(KEY_ACCENT, p.accentPreset.name)
+      .putBoolean(KEY_HAPTICS, p.hapticsEnabled)
+      .putString(KEY_ANGLE_UNIT, p.angleUnit.name)
+      .putString(KEY_CURRENCY, p.currencySymbol)
+      .putString(KEY_MEMORY, p.memoryValue.toString())
+      .putBoolean(KEY_HAS_MEMORY, p.hasMemory)
+      .apply()
+  }
+
+  fun loadHistory(): List<HistoryEntry> {
+    val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyList()
+    return try {
+      val arr = JSONArray(raw)
+      buildList {
+        for (i in 0 until arr.length()) {
+          val obj = arr.getJSONObject(i)
+          add(
+            HistoryEntry(
+              id = obj.getLong("id"),
+              expression = obj.getString("expr"),
+              result = obj.getString("res"),
+              timestampMillis = obj.getLong("ts")
+            )
+          )
+        }
+      }
+    } catch (_: Exception) {
+      emptyList()
+    }
+  }
+
+  fun saveHistory(entries: List<HistoryEntry>) {
+    val capped = entries.take(MAX_HISTORY)
+    val arr = JSONArray()
+    capped.forEach { entry ->
+      arr.put(
+        JSONObject()
+          .put("id", entry.id)
+          .put("expr", entry.expression)
+          .put("res", entry.result)
+          .put("ts", entry.timestampMillis)
+      )
+    }
+    prefs.edit().putString(KEY_HISTORY, arr.toString()).apply()
+  }
+
+  companion object {
+    private const val PREFS_NAME = "liquid_glass_calc_prefs"
+    private const val KEY_THEME_STYLE = "theme_style"
+    private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_ACCENT = "accent_preset"
+    private const val KEY_HAPTICS = "haptics_enabled"
+    private const val KEY_ANGLE_UNIT = "angle_unit"
+    private const val KEY_CURRENCY = "currency_symbol"
+    private const val KEY_MEMORY = "memory_value"
+    private const val KEY_HAS_MEMORY = "has_memory"
+    private const val KEY_HISTORY = "calc_history"
+    private const val MAX_HISTORY = 100
+  }
+}

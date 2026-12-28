@@ -1,0 +1,527 @@
+package com.example.liquidglasscalculator.ui.theme
+
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.liquidglasscalculator.data.AccentPreset
+import com.example.liquidglasscalculator.data.AppThemeStyle
+import com.example.liquidglasscalculator.data.ThemeMode
+
+@Immutable
+data class CalculatorPalette(
+  val isDark: Boolean,
+  val style: AppThemeStyle,
+  val background: Color,
+  val showAmbientOrbs: Boolean,
+  val orbColors: List<Color>,
+  val panelFillTop: Color,
+  val panelFillBottom: Color,
+  val panelBorderTop: Color,
+  val panelBorderBottom: Color,
+  val panelBorderWidth: Dp,
+  val numberKeyFillTop: Color,
+  val numberKeyFillBottom: Color,
+  val functionKeyFillTop: Color,
+  val functionKeyFillBottom: Color,
+  val operatorKeyFillTop: Color,
+  val operatorKeyFillBottom: Color,
+  val equalsKeyFillTop: Color,
+  val equalsKeyFillBottom: Color,
+  val keyBorderTop: Color,
+  val keyBorderBottom: Color,
+  val keyBorderWidth: Dp,
+  val textPrimary: Color,
+  val textSecondary: Color,
+  val textMuted: Color,
+  val textOperator: Color,
+  val textFunction: Color,
+  val textOnEquals: Color,
+  val accent: Color,
+  val accentSecondary: Color,
+  val accentSoft: Color,
+  val sheetBackground: Color,
+  val sheetSurface: Color,
+  val pillTrack: Color,
+  val pillActive: Color,
+  val pillTextActive: Color,
+  val pillTextInactive: Color,
+  val divider: Color,
+  val danger: Color,
+  val keyCornerRadius: Dp,
+  val panelCornerRadius: Dp
+)
+
+val LocalCalcPalette = staticCompositionLocalOf<CalculatorPalette> {
+  buildPalette(AppThemeStyle.LIQUID_GLASS, true, AccentPreset.CYAN, null)
+}
+
+fun Color.contrastContent(): Color =
+  if (luminance() > 0.45f) Color(0xFF0A1220) else Color(0xFFFFFFFF)
+
+private fun buildPalette(
+  style: AppThemeStyle,
+  isDark: Boolean,
+  accentPreset: AccentPreset,
+  dynamicScheme: ColorScheme?
+): CalculatorPalette {
+  val chosenAccent = if (isDark) accentPreset.darkColor else accentPreset.lightColor
+
+  return when (style) {
+    AppThemeStyle.LIQUID_GLASS -> {
+      if (isDark) {
+        CalculatorPalette(
+          isDark = true,
+          style = style,
+          background = Color(0xFF070B19),
+          showAmbientOrbs = true,
+          orbColors = listOf(chosenAccent, Color(0xFF7C4DFF), Color(0xFFFF4081)),
+          panelFillTop = Color.White.copy(alpha = 0.14f),
+          panelFillBottom = Color.White.copy(alpha = 0.05f),
+          panelBorderTop = Color.White.copy(alpha = 0.45f),
+          panelBorderBottom = chosenAccent.copy(alpha = 0.22f),
+          panelBorderWidth = 1.2.dp,
+          numberKeyFillTop = Color.White.copy(alpha = 0.15f),
+          numberKeyFillBottom = Color.White.copy(alpha = 0.06f),
+          functionKeyFillTop = chosenAccent.copy(alpha = 0.20f),
+          functionKeyFillBottom = Color.White.copy(alpha = 0.08f),
+          operatorKeyFillTop = chosenAccent.copy(alpha = 0.30f),
+          operatorKeyFillBottom = chosenAccent.copy(alpha = 0.12f),
+          equalsKeyFillTop = chosenAccent.copy(alpha = 0.95f),
+          equalsKeyFillBottom = chosenAccent.copy(alpha = 0.72f),
+          keyBorderTop = Color.White.copy(alpha = 0.45f),
+          keyBorderBottom = Color.White.copy(alpha = 0.10f),
+          keyBorderWidth = 1.dp,
+          textPrimary = Color.White,
+          textSecondary = Color.White.copy(alpha = 0.72f),
+          textMuted = Color.White.copy(alpha = 0.48f),
+          textOperator = chosenAccent,
+          textFunction = Color(0xFFE3F2FD),
+          textOnEquals = chosenAccent.contrastContent(),
+          accent = chosenAccent,
+          accentSecondary = Color(0xFFB388FF),
+          accentSoft = chosenAccent.copy(alpha = 0.18f),
+          sheetBackground = Color(0xFF10162B),
+          sheetSurface = Color.White.copy(alpha = 0.08f),
+          pillTrack = Color.White.copy(alpha = 0.09f),
+          pillActive = chosenAccent.copy(alpha = 0.25f),
+          pillTextActive = Color.White,
+          pillTextInactive = Color.White.copy(alpha = 0.62f),
+          divider = Color.White.copy(alpha = 0.12f),
+          danger = Color(0xFFFF6B81),
+          keyCornerRadius = 24.dp,
+          panelCornerRadius = 32.dp
+        )
+      } else {
+        CalculatorPalette(
+          isDark = false,
+          style = style,
+          background = Color(0xFFEBF2FA),
+          showAmbientOrbs = true,
+          orbColors = listOf(chosenAccent.copy(alpha = 0.65f), Color(0xFF90CAF9), Color(0xFFF48FB1)),
+          panelFillTop = Color.White.copy(alpha = 0.80f),
+          panelFillBottom = Color.White.copy(alpha = 0.56f),
+          panelBorderTop = Color.White.copy(alpha = 0.95f),
+          panelBorderBottom = chosenAccent.copy(alpha = 0.25f),
+          panelBorderWidth = 1.2.dp,
+          numberKeyFillTop = Color.White.copy(alpha = 0.78f),
+          numberKeyFillBottom = Color.White.copy(alpha = 0.52f),
+          functionKeyFillTop = chosenAccent.copy(alpha = 0.16f),
+          functionKeyFillBottom = Color.White.copy(alpha = 0.55f),
+          operatorKeyFillTop = chosenAccent.copy(alpha = 0.24f),
+          operatorKeyFillBottom = chosenAccent.copy(alpha = 0.12f),
+          equalsKeyFillTop = chosenAccent,
+          equalsKeyFillBottom = chosenAccent.copy(alpha = 0.84f),
+          keyBorderTop = Color.White.copy(alpha = 0.92f),
+          keyBorderBottom = Color(0xFF0F172A).copy(alpha = 0.08f),
+          keyBorderWidth = 1.dp,
+          textPrimary = Color(0xFF0F172A),
+          textSecondary = Color(0xFF334155),
+          textMuted = Color(0xFF64748B),
+          textOperator = chosenAccent,
+          textFunction = Color(0xFF1E293B),
+          textOnEquals = chosenAccent.contrastContent(),
+          accent = chosenAccent,
+          accentSecondary = Color(0xFF7C4DFF),
+          accentSoft = chosenAccent.copy(alpha = 0.14f),
+          sheetBackground = Color(0xFFF4F7FC),
+          sheetSurface = Color.White.copy(alpha = 0.85f),
+          pillTrack = Color(0xFF0F172A).copy(alpha = 0.07f),
+          pillActive = Color.White,
+          pillTextActive = Color(0xFF0F172A),
+          pillTextInactive = Color(0xFF475569),
+          divider = Color(0xFF0F172A).copy(alpha = 0.09f),
+          danger = Color(0xFFD32F2F),
+          keyCornerRadius = 24.dp,
+          panelCornerRadius = 32.dp
+        )
+      }
+    }
+
+    AppThemeStyle.AMOLED_BLACK -> {
+      if (isDark) {
+        CalculatorPalette(
+          isDark = true,
+          style = style,
+          background = Color(0xFF000000),
+          showAmbientOrbs = false,
+          orbColors = emptyList(),
+          panelFillTop = Color(0xFF0A0A0A),
+          panelFillBottom = Color(0xFF050505),
+          panelBorderTop = Color(0xFF262626),
+          panelBorderBottom = Color(0xFF1A1A1A),
+          panelBorderWidth = 1.dp,
+          numberKeyFillTop = Color(0xFF141414),
+          numberKeyFillBottom = Color(0xFF0E0E0E),
+          functionKeyFillTop = Color(0xFF222222),
+          functionKeyFillBottom = Color(0xFF1A1A1A),
+          operatorKeyFillTop = chosenAccent.copy(alpha = 0.22f),
+          operatorKeyFillBottom = chosenAccent.copy(alpha = 0.16f),
+          equalsKeyFillTop = chosenAccent,
+          equalsKeyFillBottom = chosenAccent,
+          keyBorderTop = Color(0xFF2A2A2A),
+          keyBorderBottom = Color(0xFF171717),
+          keyBorderWidth = 0.9.dp,
+          textPrimary = Color.White,
+          textSecondary = Color(0xFFB5B5B5),
+          textMuted = Color(0xFF707070),
+          textOperator = chosenAccent,
+          textFunction = Color(0xFFE0E0E0),
+          textOnEquals = chosenAccent.contrastContent(),
+          accent = chosenAccent,
+          accentSecondary = Color(0xFFFFFFFF),
+          accentSoft = chosenAccent.copy(alpha = 0.18f),
+          sheetBackground = Color(0xFF080808),
+          sheetSurface = Color(0xFF151515),
+          pillTrack = Color(0xFF141414),
+          pillActive = Color(0xFF282828),
+          pillTextActive = Color.White,
+          pillTextInactive = Color(0xFF8A8A8A),
+          divider = Color(0xFF222222),
+          danger = Color(0xFFFF5252),
+          keyCornerRadius = 26.dp,
+          panelCornerRadius = 28.dp
+        )
+      } else {
+        // High contrast light fallback
+        buildPalette(AppThemeStyle.MINIMAL, false, accentPreset, dynamicScheme)
+      }
+    }
+
+    AppThemeStyle.MATERIAL_YOU -> {
+      val bg = if (isDark) Color(0xFF111318) else Color(0xFFF6F7FB)
+      val surface = if (isDark) Color(0xFF1B1F27) else Color(0xFFFFFFFF)
+      val keyNum = if (isDark) Color(0xFF202530) else Color(0xFFECEFF6)
+      val keyFunc = if (isDark) Color(0xFF2B3140) else Color(0xFFDEE4F2)
+      val keyOp = chosenAccent.copy(alpha = if (isDark) 0.28f else 0.20f)
+      CalculatorPalette(
+        isDark = isDark,
+        style = style,
+        background = bg,
+        showAmbientOrbs = false,
+        orbColors = emptyList(),
+        panelFillTop = surface,
+        panelFillBottom = if (isDark) Color(0xFF171B23) else Color(0xFFF0F3FA),
+        panelBorderTop = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.05f),
+        panelBorderBottom = if (isDark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.03f),
+        panelBorderWidth = 1.dp,
+        numberKeyFillTop = keyNum,
+        numberKeyFillBottom = keyNum,
+        functionKeyFillTop = keyFunc,
+        functionKeyFillBottom = keyFunc,
+        operatorKeyFillTop = keyOp,
+        operatorKeyFillBottom = keyOp,
+        equalsKeyFillTop = chosenAccent,
+        equalsKeyFillBottom = chosenAccent,
+        keyBorderTop = Color.Transparent,
+        keyBorderBottom = Color.Transparent,
+        keyBorderWidth = 0.dp,
+        textPrimary = if (isDark) Color(0xFFE8ECF5) else Color(0xFF111827),
+        textSecondary = if (isDark) Color(0xFFAEB6C8) else Color(0xFF4B5563),
+        textMuted = if (isDark) Color(0xFF7B8498) else Color(0xFF6B7280),
+        textOperator = if (isDark) chosenAccent else chosenAccent,
+        textFunction = if (isDark) Color(0xFFD5DCF0) else Color(0xFF1F2937),
+        textOnEquals = chosenAccent.contrastContent(),
+        accent = chosenAccent,
+        accentSecondary = if (isDark) Color(0xFFBCC7FF) else Color(0xFF4338CA),
+        accentSoft = chosenAccent.copy(alpha = if (isDark) 0.20f else 0.14f),
+        sheetBackground = if (isDark) Color(0xFF161922) else Color(0xFFF9FAFD),
+        sheetSurface = surface,
+        pillTrack = if (isDark) Color(0xFF202530) else Color(0xFFE6EAF3),
+        pillActive = chosenAccent.copy(alpha = if (isDark) 0.28f else 0.22f),
+        pillTextActive = if (isDark) Color.White else Color(0xFF111827),
+        pillTextInactive = if (isDark) Color(0xFF9EA7BB) else Color(0xFF4B5563),
+        divider = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f),
+        danger = if (isDark) Color(0xFFFF8A80) else Color(0xFFC62828),
+        keyCornerRadius = 30.dp,
+        panelCornerRadius = 34.dp
+      )
+    }
+
+    AppThemeStyle.PASTEL -> {
+      if (isDark) {
+        CalculatorPalette(
+          isDark = true,
+          style = style,
+          background = Color(0xFF1B1626),
+          showAmbientOrbs = true,
+          orbColors = listOf(Color(0xFFB39DDB), Color(0xFFF48FB1), Color(0xFF80CBC4)),
+          panelFillTop = Color(0xFF2C233D).copy(alpha = 0.78f),
+          panelFillBottom = Color(0xFF231C31).copy(alpha = 0.65f),
+          panelBorderTop = Color(0xFFE1BEE7).copy(alpha = 0.28f),
+          panelBorderBottom = Color(0xFFF8BBD0).copy(alpha = 0.16f),
+          panelBorderWidth = 1.dp,
+          numberKeyFillTop = Color(0xFF332947).copy(alpha = 0.85f),
+          numberKeyFillBottom = Color(0xFF292139).copy(alpha = 0.85f),
+          functionKeyFillTop = Color(0xFF4A385C).copy(alpha = 0.82f),
+          functionKeyFillBottom = Color(0xFF3B2D4A).copy(alpha = 0.82f),
+          operatorKeyFillTop = Color(0xFFF48FB1).copy(alpha = 0.34f),
+          operatorKeyFillBottom = Color(0xFFCE93D8).copy(alpha = 0.24f),
+          equalsKeyFillTop = Color(0xFF80CBC4),
+          equalsKeyFillBottom = Color(0xFF4DB6AC),
+          keyBorderTop = Color.White.copy(alpha = 0.16f),
+          keyBorderBottom = Color.White.copy(alpha = 0.05f),
+          keyBorderWidth = 0.8.dp,
+          textPrimary = Color(0xFFFFF8FC),
+          textSecondary = Color(0xFFD7C8E6),
+          textMuted = Color(0xFF9F8EB5),
+          textOperator = Color(0xFFFFC1E3),
+          textFunction = Color(0xFFE1BEE7),
+          textOnEquals = Color(0xFF0A2422),
+          accent = Color(0xFF80CBC4),
+          accentSecondary = Color(0xFFF48FB1),
+          accentSoft = Color(0xFFF48FB1).copy(alpha = 0.22f),
+          sheetBackground = Color(0xFF211B2E),
+          sheetSurface = Color(0xFF2E2540),
+          pillTrack = Color(0xFF2A213A),
+          pillActive = Color(0xFFF48FB1).copy(alpha = 0.30f),
+          pillTextActive = Color.White,
+          pillTextInactive = Color(0xFFBBAACC),
+          divider = Color.White.copy(alpha = 0.10f),
+          danger = Color(0xFFFF8A80),
+          keyCornerRadius = 28.dp,
+          panelCornerRadius = 32.dp
+        )
+      } else {
+        CalculatorPalette(
+          isDark = false,
+          style = style,
+          background = Color(0xFFFDF2F8),
+          showAmbientOrbs = true,
+          orbColors = listOf(Color(0xFFF9A8D4), Color(0xFFA7F3D0), Color(0xFFC4B5FD)),
+          panelFillTop = Color.White.copy(alpha = 0.82f),
+          panelFillBottom = Color(0xFFFFF5FA).copy(alpha = 0.72f),
+          panelBorderTop = Color.White,
+          panelBorderBottom = Color(0xFFFBCFE8),
+          panelBorderWidth = 1.dp,
+          numberKeyFillTop = Color.White.copy(alpha = 0.90f),
+          numberKeyFillBottom = Color(0xFFFFFAFD).copy(alpha = 0.85f),
+          functionKeyFillTop = Color(0xFFEDE9FE),
+          functionKeyFillBottom = Color(0xFFDDD6FE),
+          operatorKeyFillTop = Color(0xFFFCE7F3),
+          operatorKeyFillBottom = Color(0xFFFBCFE8),
+          equalsKeyFillTop = Color(0xFF6EE7B7),
+          equalsKeyFillBottom = Color(0xFF34D399),
+          keyBorderTop = Color.White,
+          keyBorderBottom = Color(0xFF9D174D).copy(alpha = 0.08f),
+          keyBorderWidth = 0.8.dp,
+          textPrimary = Color(0xFF2E1A36),
+          textSecondary = Color(0xFF6B4C7A),
+          textMuted = Color(0xFF9D7CAD),
+          textOperator = Color(0xFF9D174D),
+          textFunction = Color(0xFF5B21B6),
+          textOnEquals = Color(0xFF064E3B),
+          accent = Color(0xFF059669),
+          accentSecondary = Color(0xFFDB2777),
+          accentSoft = Color(0xFFFBCFE8).copy(alpha = 0.65f),
+          sheetBackground = Color(0xFFFFF7FB),
+          sheetSurface = Color.White,
+          pillTrack = Color(0xFFF3E8FF),
+          pillActive = Color.White,
+          pillTextActive = Color(0xFF4C1D95),
+          pillTextInactive = Color(0xFF7E5A9B),
+          divider = Color(0xFF4C1D95).copy(alpha = 0.09f),
+          danger = Color(0xFFBE123C),
+          keyCornerRadius = 28.dp,
+          panelCornerRadius = 32.dp
+        )
+      }
+    }
+
+    AppThemeStyle.MINIMAL -> {
+      val bg = if (isDark) Color(0xFF121214) else Color(0xFFFAFAFA)
+      val panel = if (isDark) Color(0xFF18181B) else Color(0xFFFFFFFF)
+      val border = if (isDark) Color(0xFF2C2C31) else Color(0xFFE5E7EB)
+      val keyNum = if (isDark) Color(0xFF1C1C20) else Color(0xFFF3F4F6)
+      val keyFunc = if (isDark) Color(0xFF26262B) else Color(0xFFE5E7EB)
+      CalculatorPalette(
+        isDark = isDark,
+        style = style,
+        background = bg,
+        showAmbientOrbs = false,
+        orbColors = emptyList(),
+        panelFillTop = panel,
+        panelFillBottom = panel,
+        panelBorderTop = border,
+        panelBorderBottom = border,
+        panelBorderWidth = 1.dp,
+        numberKeyFillTop = keyNum,
+        numberKeyFillBottom = keyNum,
+        functionKeyFillTop = keyFunc,
+        functionKeyFillBottom = keyFunc,
+        operatorKeyFillTop = if (isDark) Color(0xFF27272A) else Color(0xFFE4E4E7),
+        operatorKeyFillBottom = if (isDark) Color(0xFF27272A) else Color(0xFFE4E4E7),
+        equalsKeyFillTop = chosenAccent,
+        equalsKeyFillBottom = chosenAccent,
+        keyBorderTop = border,
+        keyBorderBottom = border,
+        keyBorderWidth = 0.8.dp,
+        textPrimary = if (isDark) Color(0xFFF4F4F5) else Color(0xFF111827),
+        textSecondary = if (isDark) Color(0xFFA1A1AA) else Color(0xFF52525B),
+        textMuted = if (isDark) Color(0xFF71717A) else Color(0xFF9CA3AF),
+        textOperator = chosenAccent,
+        textFunction = if (isDark) Color(0xFFD4D4D8) else Color(0xFF27272A),
+        textOnEquals = chosenAccent.contrastContent(),
+        accent = chosenAccent,
+        accentSecondary = if (isDark) Color(0xFFD4D4D8) else Color(0xFF3F3F46),
+        accentSoft = chosenAccent.copy(alpha = 0.14f),
+        sheetBackground = bg,
+        sheetSurface = panel,
+        pillTrack = if (isDark) Color(0xFF1F1F23) else Color(0xFFECEEF1),
+        pillActive = if (isDark) Color(0xFF323238) else Color.White,
+        pillTextActive = if (isDark) Color.White else Color(0xFF111827),
+        pillTextInactive = if (isDark) Color(0xFF9CA3AF) else Color(0xFF6B7280),
+        divider = border,
+        danger = Color(0xFFEF4444),
+        keyCornerRadius = 18.dp,
+        panelCornerRadius = 22.dp
+      )
+    }
+
+    AppThemeStyle.DYNAMIC -> {
+      if (dynamicScheme != null) {
+        val bg = dynamicScheme.background
+        val primary = dynamicScheme.primary
+        val secondary = dynamicScheme.secondary
+        val tertiary = dynamicScheme.tertiary
+        CalculatorPalette(
+          isDark = isDark,
+          style = style,
+          background = bg,
+          showAmbientOrbs = true,
+          orbColors = listOf(primary.copy(alpha = 0.7f), tertiary.copy(alpha = 0.6f), secondary.copy(alpha = 0.5f)),
+          panelFillTop = dynamicScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.72f else 0.85f),
+          panelFillBottom = dynamicScheme.surfaceContainer.copy(alpha = if (isDark) 0.58f else 0.72f),
+          panelBorderTop = primary.copy(alpha = 0.35f),
+          panelBorderBottom = secondary.copy(alpha = 0.18f),
+          panelBorderWidth = 1.dp,
+          numberKeyFillTop = dynamicScheme.surfaceContainerHigh.copy(alpha = 0.88f),
+          numberKeyFillBottom = dynamicScheme.surfaceContainer.copy(alpha = 0.82f),
+          functionKeyFillTop = dynamicScheme.secondaryContainer,
+          functionKeyFillBottom = dynamicScheme.secondaryContainer.copy(alpha = 0.88f),
+          operatorKeyFillTop = dynamicScheme.primaryContainer,
+          operatorKeyFillBottom = dynamicScheme.primaryContainer.copy(alpha = 0.88f),
+          equalsKeyFillTop = primary,
+          equalsKeyFillBottom = primary.copy(alpha = 0.86f),
+          keyBorderTop = dynamicScheme.outlineVariant.copy(alpha = 0.45f),
+          keyBorderBottom = dynamicScheme.outlineVariant.copy(alpha = 0.15f),
+          keyBorderWidth = 0.8.dp,
+          textPrimary = dynamicScheme.onSurface,
+          textSecondary = dynamicScheme.onSurfaceVariant,
+          textMuted = dynamicScheme.onSurfaceVariant.copy(alpha = 0.68f),
+          textOperator = dynamicScheme.onPrimaryContainer,
+          textFunction = dynamicScheme.onSecondaryContainer,
+          textOnEquals = dynamicScheme.onPrimary,
+          accent = primary,
+          accentSecondary = tertiary,
+          accentSoft = dynamicScheme.primaryContainer.copy(alpha = 0.55f),
+          sheetBackground = dynamicScheme.surfaceContainerLow,
+          sheetSurface = dynamicScheme.surfaceContainerHigh,
+          pillTrack = dynamicScheme.surfaceContainerHighest.copy(alpha = 0.75f),
+          pillActive = dynamicScheme.primaryContainer,
+          pillTextActive = dynamicScheme.onPrimaryContainer,
+          pillTextInactive = dynamicScheme.onSurfaceVariant,
+          divider = dynamicScheme.outlineVariant.copy(alpha = 0.45f),
+          danger = dynamicScheme.error,
+          keyCornerRadius = 26.dp,
+          panelCornerRadius = 32.dp
+        )
+      } else {
+        // Fallback for Android < 12
+        buildPalette(AppThemeStyle.LIQUID_GLASS, isDark, accentPreset, null)
+      }
+    }
+  }
+}
+
+@Composable
+fun LiquidGlassCalculatorTheme(
+  themeStyle: AppThemeStyle = AppThemeStyle.LIQUID_GLASS,
+  themeMode: ThemeMode = ThemeMode.DARK,
+  accentPreset: AccentPreset = AccentPreset.CYAN,
+  content: @Composable () -> Unit
+) {
+  val systemDark = isSystemInDarkTheme()
+  val isDark = when (themeMode) {
+    ThemeMode.DARK -> true
+    ThemeMode.LIGHT -> false
+    ThemeMode.SYSTEM -> systemDark
+  }
+
+  val context = LocalContext.current
+  val dynamicScheme = if (
+    (themeStyle == AppThemeStyle.DYNAMIC || themeStyle == AppThemeStyle.MATERIAL_YOU) &&
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+  ) {
+    if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+  } else {
+    null
+  }
+
+  val palette = buildPalette(themeStyle, isDark, accentPreset, dynamicScheme)
+
+  val colorScheme = dynamicScheme ?: if (isDark) {
+    darkColorScheme(
+      primary = palette.accent,
+      onPrimary = palette.textOnEquals,
+      secondary = palette.accentSecondary,
+      background = palette.background,
+      onBackground = palette.textPrimary,
+      surface = palette.sheetBackground,
+      onSurface = palette.textPrimary,
+      error = palette.danger
+    )
+  } else {
+    lightColorScheme(
+      primary = palette.accent,
+      onPrimary = palette.textOnEquals,
+      secondary = palette.accentSecondary,
+      background = palette.background,
+      onBackground = palette.textPrimary,
+      surface = palette.sheetBackground,
+      onSurface = palette.textPrimary,
+      error = palette.danger
+    )
+  }
+
+  CompositionLocalProvider(LocalCalcPalette provides palette) {
+    MaterialTheme(
+      colorScheme = colorScheme,
+      typography = Typography,
+      content = content
+    )
+  }
+}

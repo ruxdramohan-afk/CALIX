@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer minimal rounded frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.0"
+        android:pathData="M42,29 L66,29 C73.2,29 79,34.8 79,42 L79,66 C79,73.2 73.2,79 66,79 L42,79 C34.8,79 29,73.2 29,66 L29,42 C29,34.8 34.8,29 42,29 Z" />
+
+    <!-- Plus -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M43.5,39 L43.5,48 M39,43.5 L48,43.5" />
+
+    <!-- Minus -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M60,43.5 L69,43.5" />
+
+    <!-- Multiply -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.1"
+        android:strokeLineCap="round"
+        android:pathData="M40.3,61.3 L46.7,67.7 M46.7,61.3 L40.3,67.7" />
+
+    <!-- Equals -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M60,62 L69,62 M60,67 L69,67" />
+</vector>
