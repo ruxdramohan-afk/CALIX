@@ -163,6 +163,7 @@ fun HistorySheet(
             }
 
             SwipeToDismissBox(
+              modifier = Modifier.animateItem(),
               state = dismissState,
               backgroundContent = {
                 val bgColor by animateColorAsState(

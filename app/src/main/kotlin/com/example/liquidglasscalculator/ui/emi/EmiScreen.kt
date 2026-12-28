@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.sp
 import com.example.liquidglasscalculator.EmiCalculator
 import com.example.liquidglasscalculator.ui.components.AppHaptics
 import com.example.liquidglasscalculator.ui.components.AppIcons
+import com.example.liquidglasscalculator.ui.theme.AppMotion
 import com.example.liquidglasscalculator.ui.theme.LocalCalcPalette
 import java.util.Locale
 import kotlin.math.atan2
@@ -113,8 +114,33 @@ fun EmiScreen(
 
   val animatedPrincipalFrac by animateFloatAsState(
     targetValue = result.principalFraction,
-    animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
+    animationSpec = AppMotion.expressiveSpring(),
     label = "principal_frac"
+  )
+  val animatedMonthlyEmi by animateFloatAsState(
+    targetValue = result.monthlyEmi.toFloat(),
+    animationSpec = AppMotion.expressiveSpring(),
+    label = "monthly_emi_anim"
+  )
+  val animatedTotalInterest by animateFloatAsState(
+    targetValue = result.totalInterest.toFloat(),
+    animationSpec = AppMotion.expressiveSpring(),
+    label = "total_int_anim"
+  )
+  val animatedTotalRepay by animateFloatAsState(
+    targetValue = result.totalRepayment.toFloat(),
+    animationSpec = AppMotion.expressiveSpring(),
+    label = "total_repay_anim"
+  )
+  val principalStrokeDp by animateFloatAsState(
+    targetValue = if (selectedSegment == DonutSelection.PRINCIPAL) 19f else 14f,
+    animationSpec = AppMotion.tactileSpring(),
+    label = "p_stroke"
+  )
+  val interestStrokeDp by animateFloatAsState(
+    targetValue = if (selectedSegment == DonutSelection.INTEREST) 19f else 14f,
+    animationSpec = AppMotion.tactileSpring(),
+    label = "i_stroke"
   )
 
   val glassPanelShape = RoundedCornerShape(palette.panelCornerRadius)
@@ -162,7 +188,7 @@ fun EmiScreen(
           Spacer(modifier = Modifier.height(2.dp))
           Text(
             text = if (result.isValid) {
-              EmiCalculator.formatCurrency(result.monthlyEmi, currencySymbol)
+              EmiCalculator.formatCurrency(animatedMonthlyEmi.toDouble().coerceAtLeast(0.0), currencySymbol)
             } else {
               "${currencySymbol}0"
             },
@@ -204,8 +230,6 @@ fun EmiScreen(
           contentAlignment = Alignment.Center
         ) {
           Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-            val strokeNormal = 14.dp.toPx()
-            val strokeHighlight = 19.dp.toPx()
             val pSweep = animatedPrincipalFrac * 360f
             val iSweep = (1f - animatedPrincipalFrac) * 360f
             val gap = if (iSweep > 4f && pSweep > 4f) 5f else 0f
@@ -218,10 +242,7 @@ fun EmiScreen(
               useCenter = false,
               topLeft = Offset.Zero,
               size = Size(size.width, size.height),
-              style = Stroke(
-                width = if (selectedSegment == DonutSelection.PRINCIPAL) strokeHighlight else strokeNormal,
-                cap = StrokeCap.Round
-              )
+              style = Stroke(width = principalStrokeDp.dp.toPx(), cap = StrokeCap.Round)
             )
             // Interest arc
             if (iSweep > 0.5f) {
@@ -232,10 +253,7 @@ fun EmiScreen(
                 useCenter = false,
                 topLeft = Offset.Zero,
                 size = Size(size.width, size.height),
-                style = Stroke(
-                  width = if (selectedSegment == DonutSelection.INTEREST) strokeHighlight else strokeNormal,
-                  cap = StrokeCap.Round
-                )
+                style = Stroke(width = interestStrokeDp.dp.toPx(), cap = StrokeCap.Round)
               )
             }
           }
@@ -290,7 +308,7 @@ fun EmiScreen(
         )
         BreakdownStatPill(
           label = "Interest",
-          value = EmiCalculator.formatCurrency(result.totalInterest, currencySymbol),
+          value = EmiCalculator.formatCurrency(animatedTotalInterest.toDouble().coerceAtLeast(0.0), currencySymbol),
           dotColor = interestColor,
           selected = selectedSegment == DonutSelection.INTEREST,
           onClick = {
@@ -319,7 +337,7 @@ fun EmiScreen(
           color = palette.textSecondary
         )
         Text(
-          text = EmiCalculator.formatCurrency(result.totalRepayment, currencySymbol),
+          text = EmiCalculator.formatCurrency(animatedTotalRepay.toDouble().coerceAtLeast(0.0), currencySymbol),
           fontSize = 15.sp,
           fontWeight = FontWeight.Bold,
           color = palette.textPrimary

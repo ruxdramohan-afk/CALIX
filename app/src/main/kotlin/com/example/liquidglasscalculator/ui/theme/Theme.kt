@@ -1,6 +1,7 @@
 package com.example.liquidglasscalculator.ui.theme
 
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +12,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -491,7 +493,76 @@ fun LiquidGlassCalculatorTheme(
     null
   }
 
-  val palette = buildPalette(themeStyle, isDark, accentPreset, dynamicScheme)
+  val targetPalette = androidx.compose.runtime.remember(themeStyle, isDark, accentPreset, dynamicScheme) {
+    buildPalette(themeStyle, isDark, accentPreset, dynamicScheme)
+  }
+
+  val animSpec = AppMotion.colorTransition()
+  val bg by animateColorAsState(targetPalette.background, animSpec, label = "th_bg")
+  val panelTop by animateColorAsState(targetPalette.panelFillTop, animSpec, label = "th_pTop")
+  val panelBot by animateColorAsState(targetPalette.panelFillBottom, animSpec, label = "th_pBot")
+  val panelBdrTop by animateColorAsState(targetPalette.panelBorderTop, animSpec, label = "th_pbTop")
+  val panelBdrBot by animateColorAsState(targetPalette.panelBorderBottom, animSpec, label = "th_pbBot")
+  val numTop by animateColorAsState(targetPalette.numberKeyFillTop, animSpec, label = "th_nTop")
+  val numBot by animateColorAsState(targetPalette.numberKeyFillBottom, animSpec, label = "th_nBot")
+  val fnTop by animateColorAsState(targetPalette.functionKeyFillTop, animSpec, label = "th_fTop")
+  val fnBot by animateColorAsState(targetPalette.functionKeyFillBottom, animSpec, label = "th_fBot")
+  val opTop by animateColorAsState(targetPalette.operatorKeyFillTop, animSpec, label = "th_oTop")
+  val opBot by animateColorAsState(targetPalette.operatorKeyFillBottom, animSpec, label = "th_oBot")
+  val eqTop by animateColorAsState(targetPalette.equalsKeyFillTop, animSpec, label = "th_eTop")
+  val eqBot by animateColorAsState(targetPalette.equalsKeyFillBottom, animSpec, label = "th_eBot")
+  val textPri by animateColorAsState(targetPalette.textPrimary, animSpec, label = "th_tPri")
+  val textSec by animateColorAsState(targetPalette.textSecondary, animSpec, label = "th_tSec")
+  val textMut by animateColorAsState(targetPalette.textMuted, animSpec, label = "th_tMut")
+  val textOp by animateColorAsState(targetPalette.textOperator, animSpec, label = "th_tOp")
+  val textFn by animateColorAsState(targetPalette.textFunction, animSpec, label = "th_tFn")
+  val textEq by animateColorAsState(targetPalette.textOnEquals, animSpec, label = "th_tEq")
+  val accent by animateColorAsState(targetPalette.accent, animSpec, label = "th_acc")
+  val accentSec by animateColorAsState(targetPalette.accentSecondary, animSpec, label = "th_accSec")
+  val accentSoft by animateColorAsState(targetPalette.accentSoft, animSpec, label = "th_accSoft")
+  val sheetBg by animateColorAsState(targetPalette.sheetBackground, animSpec, label = "th_shBg")
+  val sheetSurf by animateColorAsState(targetPalette.sheetSurface, animSpec, label = "th_shSf")
+  val pillTrack by animateColorAsState(targetPalette.pillTrack, animSpec, label = "th_pTr")
+  val pillActive by animateColorAsState(targetPalette.pillActive, animSpec, label = "th_pAc")
+  val pillTxtAct by animateColorAsState(targetPalette.pillTextActive, animSpec, label = "th_pTA")
+  val pillTxtInact by animateColorAsState(targetPalette.pillTextInactive, animSpec, label = "th_pTI")
+  val divider by animateColorAsState(targetPalette.divider, animSpec, label = "th_div")
+  val keyCorner by androidx.compose.animation.core.animateDpAsState(targetPalette.keyCornerRadius, AppMotion.dpSpring(), label = "th_kc")
+  val panelCorner by androidx.compose.animation.core.animateDpAsState(targetPalette.panelCornerRadius, AppMotion.dpSpring(), label = "th_pc")
+
+  val palette = targetPalette.copy(
+    background = bg,
+    panelFillTop = panelTop,
+    panelFillBottom = panelBot,
+    panelBorderTop = panelBdrTop,
+    panelBorderBottom = panelBdrBot,
+    numberKeyFillTop = numTop,
+    numberKeyFillBottom = numBot,
+    functionKeyFillTop = fnTop,
+    functionKeyFillBottom = fnBot,
+    operatorKeyFillTop = opTop,
+    operatorKeyFillBottom = opBot,
+    equalsKeyFillTop = eqTop,
+    equalsKeyFillBottom = eqBot,
+    textPrimary = textPri,
+    textSecondary = textSec,
+    textMuted = textMut,
+    textOperator = textOp,
+    textFunction = textFn,
+    textOnEquals = textEq,
+    accent = accent,
+    accentSecondary = accentSec,
+    accentSoft = accentSoft,
+    sheetBackground = sheetBg,
+    sheetSurface = sheetSurf,
+    pillTrack = pillTrack,
+    pillActive = pillActive,
+    pillTextActive = pillTxtAct,
+    pillTextInactive = pillTxtInact,
+    divider = divider,
+    keyCornerRadius = keyCorner,
+    panelCornerRadius = panelCorner
+  )
 
   val colorScheme = dynamicScheme ?: if (isDark) {
     darkColorScheme(

@@ -48,6 +48,7 @@ import com.example.liquidglasscalculator.data.AppThemeStyle
 import com.example.liquidglasscalculator.data.ThemeMode
 import com.example.liquidglasscalculator.ui.components.AppHaptics
 import com.example.liquidglasscalculator.ui.components.AppIcons
+import com.example.liquidglasscalculator.ui.theme.AppMotion
 import com.example.liquidglasscalculator.ui.theme.LocalCalcPalette
 import com.example.liquidglasscalculator.ui.theme.contrastContent
 
