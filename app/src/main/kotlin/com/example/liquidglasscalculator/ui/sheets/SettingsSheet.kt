@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -350,25 +351,27 @@ private fun ThemeStyleCard(
     label = "theme_card_border"
   )
 
-  val swatchBrush = when (style) {
-    AppThemeStyle.LIQUID_GLASS -> Brush.linearGradient(
-      listOf(Color(0xFF070B19), Color(0xFF00E5FF), Color(0xFF7C4DFF))
-    )
-    AppThemeStyle.AMOLED_BLACK -> Brush.linearGradient(
-      listOf(Color(0xFF000000), Color(0xFF1A1A1A), Color(0xFF3A3A3A))
-    )
-    AppThemeStyle.MATERIAL_YOU -> Brush.linearGradient(
-      listOf(Color(0xFF1E293B), Color(0xFF60A5FA), Color(0xFFC7D2FE))
-    )
-    AppThemeStyle.PASTEL -> Brush.linearGradient(
-      listOf(Color(0xFFFBCFE8), Color(0xFFC4B5FD), Color(0xFFA7F3D0))
-    )
-    AppThemeStyle.MINIMAL -> Brush.linearGradient(
-      listOf(Color(0xFF18181B), Color(0xFF71717A), Color(0xFFE4E4E7))
-    )
-    AppThemeStyle.DYNAMIC -> Brush.linearGradient(
-      listOf(Color(0xFF3B82F6), Color(0xFFEC4899), Color(0xFFF59E0B))
-    )
+  val swatchBrush = remember(style) {
+    when (style) {
+      AppThemeStyle.LIQUID_GLASS -> Brush.linearGradient(
+        listOf(Color(0xFF070B19), Color(0xFF00E5FF), Color(0xFF7C4DFF))
+      )
+      AppThemeStyle.AMOLED_BLACK -> Brush.linearGradient(
+        listOf(Color(0xFF000000), Color(0xFF1A1A1A), Color(0xFF3A3A3A))
+      )
+      AppThemeStyle.MATERIAL_YOU -> Brush.linearGradient(
+        listOf(Color(0xFF1E293B), Color(0xFF60A5FA), Color(0xFFC7D2FE))
+      )
+      AppThemeStyle.PASTEL -> Brush.linearGradient(
+        listOf(Color(0xFFFBCFE8), Color(0xFFC4B5FD), Color(0xFFA7F3D0))
+      )
+      AppThemeStyle.MINIMAL -> Brush.linearGradient(
+        listOf(Color(0xFF18181B), Color(0xFF71717A), Color(0xFFE4E4E7))
+      )
+      AppThemeStyle.DYNAMIC -> Brush.linearGradient(
+        listOf(Color(0xFF3B82F6), Color(0xFFEC4899), Color(0xFFF59E0B))
+      )
+    }
   }
 
   Column(

@@ -32,7 +32,8 @@ object EmiCalculator {
   fun calculate(
     principal: Double,
     annualRatePercent: Double,
-    tenureMonths: Int
+    tenureMonths: Int,
+    includeBreakdown: Boolean = true
   ): EmiResult {
     if (principal <= 0.0 || !principal.isFinite() ||
       annualRatePercent < 0.0 || !annualRatePercent.isFinite() ||
@@ -76,35 +77,40 @@ object EmiCalculator {
     }
     val interestFraction = (1f - principalFraction).coerceIn(0f, 1f)
 
-    // Yearly reducing-balance amortization schedule
-    val yearly = mutableListOf<YearAmortization>()
-    var balance = principal
-    var monthIndex = 0
-    var yearIndex = 1
-    while (monthIndex < tenureMonths && balance > 0.01) {
-      var yearPrincipal = 0.0
-      var yearInterest = 0.0
-      val monthsThisYear = minOf(12, tenureMonths - monthIndex)
-      repeat(monthsThisYear) {
-        val interestForMonth = balance * monthlyRate
-        var principalForMonth = emiRaw - interestForMonth
-        if (principalForMonth > balance) {
-          principalForMonth = balance
+    // Yearly reducing-balance amortization schedule (computed on demand when expanded)
+    val yearly = if (!includeBreakdown) {
+      emptyList()
+    } else {
+      val list = mutableListOf<YearAmortization>()
+      var balance = principal
+      var monthIndex = 0
+      var yearIndex = 1
+      while (monthIndex < tenureMonths && balance > 0.01) {
+        var yearPrincipal = 0.0
+        var yearInterest = 0.0
+        val monthsThisYear = minOf(12, tenureMonths - monthIndex)
+        repeat(monthsThisYear) {
+          val interestForMonth = balance * monthlyRate
+          var principalForMonth = emiRaw - interestForMonth
+          if (principalForMonth > balance) {
+            principalForMonth = balance
+          }
+          yearInterest += interestForMonth
+          yearPrincipal += principalForMonth
+          balance = (balance - principalForMonth).coerceAtLeast(0.0)
+          monthIndex++
         }
-        yearInterest += interestForMonth
-        yearPrincipal += principalForMonth
-        balance = (balance - principalForMonth).coerceAtLeast(0.0)
-        monthIndex++
-      }
-      yearly.add(
-        YearAmortization(
-          year = yearIndex,
-          principalPaid = round2(yearPrincipal),
-          interestPaid = round2(yearInterest),
-          endingBalance = round2(balance)
+        list.add(
+          YearAmortization(
+            year = yearIndex,
+            principalPaid = round2(yearPrincipal),
+            interestPaid = round2(yearInterest),
+            endingBalance = round2(balance)
+          )
         )
-      )
-      yearIndex++
+        yearIndex++
+      }
+      list
     }
 
     return EmiResult(
@@ -125,9 +131,16 @@ object EmiCalculator {
     return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()
   }
 
+  private val inFormatter = object : ThreadLocal<NumberFormat>() {
+    override fun initialValue(): NumberFormat = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"))
+  }
+  private val usFormatter = object : ThreadLocal<NumberFormat>() {
+    override fun initialValue(): NumberFormat = NumberFormat.getNumberInstance(Locale.US)
+  }
+
   fun formatCurrency(amount: Double, symbol: String, showDecimals: Boolean = false): String {
-    val locale = if (symbol == "₹") Locale.forLanguageTag("en-IN") else Locale.US
-    val nf = NumberFormat.getNumberInstance(locale)
+    val nf = (if (symbol == "₹") inFormatter.get() else usFormatter.get())
+      ?: NumberFormat.getNumberInstance(Locale.US)
     nf.minimumFractionDigits = if (showDecimals) 2 else 0
     nf.maximumFractionDigits = if (showDecimals) 2 else 0
     return "$symbol${nf.format(if (showDecimals) amount else kotlin.math.round(amount))}"

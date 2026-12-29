@@ -108,8 +108,8 @@ fun EmiScreen(
     tenureRaw.roundToInt().coerceIn(0, 480)
   }
 
-  val result = remember(principal, annualRate, tenureMonths) {
-    EmiCalculator.calculate(principal, annualRate, tenureMonths)
+  val result = remember(principal, annualRate, tenureMonths, showAmortization) {
+    EmiCalculator.calculate(principal, annualRate, tenureMonths, includeBreakdown = showAmortization)
   }
 
   val animatedPrincipalFrac by animateFloatAsState(
@@ -571,7 +571,8 @@ fun EmiScreen(
     }
 
     // Collapsible Yearly Schedule
-    if (result.yearlyBreakdown.isNotEmpty()) {
+    if (result.isValid) {
+      val totalYears = (result.tenureMonths + 11) / 12
       Column(
         modifier = Modifier
           .fillMaxWidth()
@@ -590,7 +591,7 @@ fun EmiScreen(
           horizontalArrangement = Arrangement.SpaceBetween
         ) {
           Text(
-            text = "Yearly Amortization (${result.yearlyBreakdown.size} yrs)",
+            text = "Yearly Amortization ($totalYears yrs)",
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = palette.textPrimary

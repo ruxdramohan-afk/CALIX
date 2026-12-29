@@ -88,8 +88,16 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import com.example.liquidglasscalculator.AngleUnit
 import com.example.liquidglasscalculator.CalculatorEngine
 import com.example.liquidglasscalculator.data.AppPreferences
@@ -701,16 +709,14 @@ private fun CalculatorTab(
   ) {
     val compactHeight = maxHeight < 640.dp
     val keyGap = if (compactHeight) 8.dp else 10.dp
-    val targetButtonHeight = if (showScientific) {
-      if (compactHeight) 56.dp else 66.dp
-    } else {
-      if (compactHeight) 68.dp else 78.dp
-    }
-    val buttonMaxHeight by animateDpAsState(
-      targetValue = targetButtonHeight,
-      animationSpec = AppMotion.dpSpring(),
-      label = "keypad_height"
+    val collapsedHeight = if (compactHeight) 68f else 78f
+    val expandedHeight = if (compactHeight) 56f else 66f
+    val sciProgress by animateFloatAsState(
+      targetValue = if (showScientific) 1f else 0f,
+      animationSpec = AppMotion.spatialSpring(),
+      label = "sci_unified_progress"
     )
+    val buttonMaxHeight = lerp(collapsedHeight, expandedHeight, sciProgress.coerceIn(0f, 1f)).dp
 
     Column(
       modifier = Modifier.fillMaxSize(),
@@ -848,14 +854,7 @@ private fun CalculatorTab(
         }
       }
 
-      // Pre-composed scientific panel: warm from launch so the VERY FIRST tap on f(x)
-      // has zero composition/allocation spike and runs smoothly at 90/120Hz!
-      val sciReveal by animateFloatAsState(
-        targetValue = if (showScientific) 1f else 0f,
-        animationSpec = AppMotion.spatialSpring(),
-        label = "sci_reveal"
-      )
-
+      // Pre-composed scientific panel driven by the exact same sciProgress spring
       Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
@@ -863,7 +862,7 @@ private fun CalculatorTab(
           .clipToBounds()
           .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
-            val progress = sciReveal.coerceIn(0f, 1f)
+            val progress = sciProgress.coerceIn(0f, 1f)
             val currentHeight = (placeable.height * progress).roundToInt()
             layout(placeable.width, currentHeight) {
               if (currentHeight > 0) {
@@ -872,7 +871,7 @@ private fun CalculatorTab(
             }
           }
           .graphicsLayer {
-            val p = sciReveal.coerceIn(0f, 1f)
+            val p = sciProgress.coerceIn(0f, 1f)
             alpha = p
             translationY = (1f - p) * -18f
           }
@@ -924,12 +923,12 @@ private fun CalculatorTab(
       Spacer(modifier = Modifier.height(10.dp))
 
       // Pull-down-to-open-History on the entire number pad area.
-      // Observes PointerEventPass.Initial so normal taps & rapid presses are NEVER blocked,
-      // yields to HorizontalPager on horizontal drags (swipe to EMI), and cancels the button
-      // press cleanly once a deliberate vertical downward pull exceeds touchSlop.
+      // Updates translationY via snapshot Float inside graphicsLayer (0 coroutine allocs per move).
       val density = LocalDensity.current
       val triggerPx = with(density) { 68.dp.toPx() }
-      val keypadPullOffset = remember { Animatable(0f) }
+      var keypadDragY by remember { mutableFloatStateOf(0f) }
+      val keypadSpringBack = remember { Animatable(0f) }
+      var isDraggingKeypad by remember { mutableStateOf(false) }
       val keypadScope = rememberCoroutineScope()
       val currentOnOpenHistory by androidx.compose.runtime.rememberUpdatedState(onOpenHistory)
 
@@ -938,7 +937,7 @@ private fun CalculatorTab(
         modifier = Modifier
           .fillMaxWidth()
           .graphicsLayer {
-            translationY = keypadPullOffset.value
+            translationY = if (isDraggingKeypad) keypadDragY else keypadSpringBack.value
           }
           .pointerInput(Unit) {
             val touchSlop = viewConfiguration.touchSlop
@@ -956,12 +955,18 @@ private fun CalculatorTab(
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (!change.pressed) {
-                  if (gestureMode == 1 && !triggered && maxPull > triggerPx * 0.72f) {
-                    currentOnOpenHistory()
-                  }
-                  if (keypadPullOffset.value != 0f) {
-                    keypadScope.launch {
-                      keypadPullOffset.animateTo(0f, AppMotion.spatialSpring())
+                  if (gestureMode == 1) {
+                    if (!triggered && maxPull > triggerPx * 0.72f) {
+                      currentOnOpenHistory()
+                    }
+                    val releaseY = keypadDragY
+                    isDraggingKeypad = false
+                    keypadDragY = 0f
+                    if (releaseY > 0.5f) {
+                      keypadScope.launch {
+                        keypadSpringBack.snapTo(releaseY)
+                        keypadSpringBack.animateTo(0f, AppMotion.spatialSpring())
+                      }
                     }
                   }
                   break
@@ -972,18 +977,18 @@ private fun CalculatorTab(
 
                 if (gestureMode == 0) {
                   if (abs(dx) > touchSlop && abs(dx) > abs(dy) * 1.15f) {
-                    gestureMode = 2 // Horizontal swipe — yield to EMI pager
+                    gestureMode = 2
                   } else if (dy > touchSlop && dy > abs(dx) * 1.35f) {
-                    gestureMode = 1 // Deliberate downward pull — open History!
+                    gestureMode = 1
+                    isDraggingKeypad = true
                   }
                 }
 
                 if (gestureMode == 1) {
-                  change.consume() // Cancels underlying button tap cleanly
+                  change.consume()
                   val pull = dy.coerceAtLeast(0f)
                   maxPull = maxOf(maxPull, pull)
-                  val damped = (pull * 0.34f).coerceAtMost(48f)
-                  keypadScope.launch { keypadPullOffset.snapTo(damped) }
+                  keypadDragY = (pull * 0.34f).coerceAtMost(48f)
                   if (!triggered && pull > triggerPx * 1.35f) {
                     triggered = true
                     currentOnOpenHistory()
@@ -1027,10 +1032,9 @@ private fun CalculatorTab(
 }
 
 /**
- * GPU-friendly animated aurora background.
- * Pre-renders radial gradients once via drawWithCache and translates each orb solely
- * inside graphicsLayer {} so animation runs smoothly on the RenderThread at 90/120Hz
- * with zero per-frame Compose recompositions or Brush allocations.
+ * Ultra-lightweight GPU aurora background.
+ * Pre-renders each radial orb once into a 160x160 ImageBitmap and composites all 3
+ * in a single Canvas draw pass, eliminating 3x full-screen fragment shader overdraw.
  */
 @Composable
 private fun LiquidAmbientBackground(
@@ -1056,76 +1060,67 @@ private fun LiquidAmbientBackground(
     else -> 0.28f
   }
 
-  Box(modifier = Modifier.fillMaxSize()) {
+  val orbBitmaps = remember(orbColors, alphaBoost) {
+    listOf(
+      createOrbBitmap(orbColors[0].copy(alpha = alphaBoost)),
+      createOrbBitmap(orbColors[1].copy(alpha = alphaBoost * 0.88f)),
+      createOrbBitmap(orbColors[2].copy(alpha = alphaBoost * 0.72f))
+    )
+  }
+
+  Canvas(modifier = Modifier.fillMaxSize()) {
+    val w = size.width
+    val h = size.height
+    val p = phaseState.value
+
     // Orb 1 — top-left
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .graphicsLayer {
-          val p = phaseState.value
-          translationX = size.width * (0.06f * cos(p))
-          translationY = size.height * (0.045f * sin(p))
-        }
-        .drawWithCache {
-          val center = Offset(size.width * 0.20f, size.height * 0.16f)
-          val radius = size.width * 0.68f
-          val brush = Brush.radialGradient(
-            colors = listOf(orbColors[0].copy(alpha = alphaBoost), Color.Transparent),
-            center = center,
-            radius = radius
-          )
-          onDrawBehind {
-            drawCircle(brush = brush, radius = radius, center = center)
-          }
-        }
+    val d1 = (w * 1.36f).roundToInt().coerceAtLeast(1)
+    val x1 = (w * (0.20f + 0.06f * cos(p)) - d1 / 2f).roundToInt()
+    val y1 = (h * (0.16f + 0.045f * sin(p)) - d1 / 2f).roundToInt()
+    drawImage(
+      image = orbBitmaps[0],
+      dstOffset = IntOffset(x1, y1),
+      dstSize = IntSize(d1, d1)
     )
 
     // Orb 2 — middle-right
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .graphicsLayer {
-          val p = phaseState.value
-          translationX = size.width * (0.055f * sin(p * 1.1f))
-          translationY = size.height * (0.06f * cos(p * 0.8f))
-        }
-        .drawWithCache {
-          val center = Offset(size.width * 0.84f, size.height * 0.46f)
-          val radius = size.width * 0.72f
-          val brush = Brush.radialGradient(
-            colors = listOf(orbColors[1].copy(alpha = alphaBoost * 0.88f), Color.Transparent),
-            center = center,
-            radius = radius
-          )
-          onDrawBehind {
-            drawCircle(brush = brush, radius = radius, center = center)
-          }
-        }
+    val d2 = (w * 1.44f).roundToInt().coerceAtLeast(1)
+    val x2 = (w * (0.84f + 0.055f * sin(p * 1.1f)) - d2 / 2f).roundToInt()
+    val y2 = (h * (0.46f + 0.06f * cos(p * 0.8f)) - d2 / 2f).roundToInt()
+    drawImage(
+      image = orbBitmaps[1],
+      dstOffset = IntOffset(x2, y2),
+      dstSize = IntSize(d2, d2)
     )
 
     // Orb 3 — bottom-left
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .graphicsLayer {
-          val p = phaseState.value
-          translationX = size.width * (0.065f * sin(p * 0.9f))
-          translationY = size.height * (0.04f * cos(p * 1.1f))
-        }
-        .drawWithCache {
-          val center = Offset(size.width * 0.26f, size.height * 0.85f)
-          val radius = size.width * 0.66f
-          val brush = Brush.radialGradient(
-            colors = listOf(orbColors[2].copy(alpha = alphaBoost * 0.72f), Color.Transparent),
-            center = center,
-            radius = radius
-          )
-          onDrawBehind {
-            drawCircle(brush = brush, radius = radius, center = center)
-          }
-        }
+    val d3 = (w * 1.32f).roundToInt().coerceAtLeast(1)
+    val x3 = (w * (0.26f + 0.065f * sin(p * 0.9f)) - d3 / 2f).roundToInt()
+    val y3 = (h * (0.85f + 0.04f * cos(p * 1.1f)) - d3 / 2f).roundToInt()
+    drawImage(
+      image = orbBitmaps[2],
+      dstOffset = IntOffset(x3, y3),
+      dstSize = IntSize(d3, d3)
     )
   }
+}
+
+private fun createOrbBitmap(centerColor: Color): ImageBitmap {
+  val size = 160
+  val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+  val canvas = android.graphics.Canvas(bmp)
+  val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+  val half = size / 2f
+  paint.shader = android.graphics.RadialGradient(
+    half,
+    half,
+    half,
+    centerColor.toArgb(),
+    android.graphics.Color.TRANSPARENT,
+    android.graphics.Shader.TileMode.CLAMP
+  )
+  canvas.drawCircle(half, half, half, paint)
+  return bmp.asImageBitmap()
 }
 
 @Composable
@@ -1306,13 +1301,10 @@ private fun GlassDisplayPanel(
     Box(
       modifier = Modifier
         .align(Alignment.TopCenter)
-        .width(36.dp + (18.dp * handleHighlight))
+        .width(40.dp)
         .height(4.dp)
         .clip(CircleShape)
-        .background(
-          if (handleHighlight > 0.2f) palette.accent.copy(alpha = 0.4f + 0.6f * handleHighlight)
-          else palette.textMuted.copy(alpha = 0.30f)
-        )
+        .background(palette.textMuted.copy(alpha = 0.34f))
     )
 
     Row(
@@ -1346,9 +1338,9 @@ private fun GlassDisplayPanel(
           }
         } else {
           Text(
-            text = if (pullAccum > 20f) "Release for history" else "Pull down for history",
+            text = "Pull down for history",
             fontSize = 10.sp,
-            color = if (pullAccum > 20f) palette.accent else palette.textMuted.copy(alpha = 0.68f)
+            color = palette.textMuted.copy(alpha = 0.68f)
           )
         }
       }

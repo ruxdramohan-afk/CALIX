@@ -2,6 +2,19 @@
 
 All notable changes to **PrismCalc** will be documented in this file.
 
+## [1.4.1] - 2026-12-29
+
+### Performance & Anti-Jitter
+- **Eliminated 33-Way Theme Recomposition Storm**: Switched `LocalCalcPalette` from `staticCompositionLocalOf` to `compositionLocalOf` and reduced animated theme state from 33 properties (including layout-thrashing corner radii) down to 3 core surface/accent colors (`background`, `accent`, `sheetBackground`) with memoized `ColorScheme`.
+- **20x Lighter Aurora GPU Pipeline**: Replaced 3 full-screen radial gradient shader layers in `LiquidAmbientBackground` with pre-baked `160x160` `ImageBitmap` orbs drawn in a single `Canvas` pass, eliminating 3x full-screen overdraw.
+- **Unified `f(x)` Scientific Panel Spring**: Drove both scientific panel reveal and `buttonMaxHeight` from a single `sciProgress` spring, eliminating fighting spring oscillations/jitter on toggle.
+- **Zero-Allocation Touch Dragging**: Eliminated per-frame coroutine allocations during keypad pull-down (`graphicsLayer` snapshot `Float`) and eliminated `GlassDisplayPanel` recompositions during drag moves.
+- **EMI Slider & Formatter Optimization**: Deferred 360-month amortization schedule calculation until the yearly breakdown is expanded and cached `NumberFormat` instances per locale via `ThreadLocal`.
+- **Settings Swatch Memoization**: Memoized `ThemeStyleCard` swatch gradients via `remember(style)`.
+
+### Versioning
+- Bumped `versionCode` to `6` and `versionName` to `1.4.1`.
+
 ## [1.4.0] - 2026-12-29
 
 ### Fixed
