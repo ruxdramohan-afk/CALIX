@@ -2,6 +2,23 @@
 
 All notable changes to **PrismCalc** will be documented in this file.
 
+## [1.4.0] - 2026-12-29
+
+### Fixed
+- **`f(x)` Scientific Panel Initial Lag**: Replaced lazy `AnimatedVisibility` mounting with a pre-composed scientific panel animated solely via `layout` height and `graphicsLayer` alpha/translation (`sciReveal`). All 12 scientific buttons are warm from launch so the very first tap on `f(x)` is as fluid as subsequent taps.
+- **Dynamic vs. Material You Theme Separation**: Restricted Android 12+ `dynamicDarkColorScheme`/`dynamicLightColorScheme` strictly to `DYNAMIC` (wallpaper-derived + ambient aurora orbs). Gave `MATERIAL_YOU` its own dedicated sculptural Material 3 Expressive tonal palette (zero orbs, distinct indigo/lavender-slate surfaces) with full custom accent color support across both light and dark modes.
+- **Accent Chip Hiding/Showing Stutter**: Replaced two competing `AnimatedVisibility` (`expandVertically`/`shrinkVertically`) blocks in `SettingsSheet` with an isolated, fixed-height (`52.dp`) `Crossfade` `AccentColorSlot` composable—eliminating layout jumps and stutter when switching themes.
+
+### Improved
+- **Pull-Down-to-Open-History on Number Pad**: Extended the downward pull-to-History gesture across the entire calculator keypad using `PointerEventPass.Initial` arbitration:
+  - Normal taps, rapid consecutive presses, and `ACTION_DOWN` haptics/illumination remain unaffected.
+  - Horizontal drags yield immediately to `HorizontalPager` (swipe-to-switch-EMI).
+  - Deliberate downward pulls past touch slop cleanly cancel the underlying key tap, apply rubber-band spring feedback, and open History smoothly.
+  - Preserves the existing display-panel pull-down and horizontal swipe-to-delete gestures.
+
+### Versioning
+- Bumped `versionCode` to `5` and `versionName` to `1.4.0`.
+
 ## [1.3.0] - 2026-12-28
 
 ### Fixed

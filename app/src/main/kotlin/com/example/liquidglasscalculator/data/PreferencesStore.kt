@@ -9,10 +9,10 @@ import org.json.JSONObject
 enum class AppThemeStyle(val displayName: String, val subtitle: String) {
   LIQUID_GLASS("Liquid Glass", "Translucent orbs & frosted glass"),
   AMOLED_BLACK("AMOLED Black", "True black high-contrast"),
-  MATERIAL_YOU("Material You", "Soft expressive tonal surfaces"),
+  MATERIAL_YOU("Material You", "Sculptural M3 tonal + accent"),
   PASTEL("Pastel", "Airy dreamy pastel tones"),
   MINIMAL("Minimal", "Crisp calm monochrome"),
-  DYNAMIC("Dynamic", "Adapts to wallpaper colors")
+  DYNAMIC("Dynamic", "Wallpaper colors & aurora")
 }
 
 enum class ThemeMode(val displayName: String) {

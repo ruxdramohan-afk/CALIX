@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -73,7 +74,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -104,6 +107,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private enum class ButtonStyle {
@@ -844,66 +848,150 @@ private fun CalculatorTab(
         }
       }
 
-      AnimatedVisibility(
-        visible = showScientific,
-        enter = expandVertically(AppMotion.spatialSpring()) + fadeIn(AppMotion.quickFade()),
-        exit = shrinkVertically(AppMotion.spatialSpring()) + fadeOut(AppMotion.quickFade())
+      // Pre-composed scientific panel: warm from launch so the VERY FIRST tap on f(x)
+      // has zero composition/allocation spike and runs smoothly at 90/120Hz!
+      val sciReveal by animateFloatAsState(
+        targetValue = if (showScientific) 1f else 0f,
+        animationSpec = AppMotion.spatialSpring(),
+        label = "sci_reveal"
+      )
+
+      Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .clipToBounds()
+          .layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val progress = sciReveal.coerceIn(0f, 1f)
+            val currentHeight = (placeable.height * progress).roundToInt()
+            layout(placeable.width, currentHeight) {
+              if (currentHeight > 0) {
+                placeable.placeRelative(0, 0)
+              }
+            }
+          }
+          .graphicsLayer {
+            val p = sciReveal.coerceIn(0f, 1f)
+            alpha = p
+            translationY = (1f - p) * -18f
+          }
+          .padding(top = 8.dp)
       ) {
-        Column(
-          verticalArrangement = Arrangement.spacedBy(6.dp),
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp)
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier.fillMaxWidth()
         ) {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth()
-          ) {
+          SciKeyButton(
+            label = "2nd",
+            active = isSecondSci,
+            onClick = {
+              haptics.tap()
+              isSecondSci = !isSecondSci
+            },
+            modifier = Modifier.weight(1f)
+          )
+          sciRow1.forEach { sci ->
             SciKeyButton(
-              label = "2nd",
-              active = isSecondSci,
+              label = sci,
+              active = false,
               onClick = {
-                haptics.tap()
-                isSecondSci = !isSecondSci
+                haptics.operator()
+                onKeyPress(sci)
               },
               modifier = Modifier.weight(1f)
             )
-            sciRow1.forEach { sci ->
-              SciKeyButton(
-                label = sci,
-                active = false,
-                onClick = {
-                  haptics.operator()
-                  onKeyPress(sci)
-                },
-                modifier = Modifier.weight(1f)
-              )
-            }
           }
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth()
-          ) {
-            sciRow2.forEach { sci ->
-              SciKeyButton(
-                label = sci,
-                active = false,
-                onClick = {
-                  haptics.operator()
-                  onKeyPress(sci)
-                },
-                modifier = Modifier.weight(1f)
-              )
-            }
+        }
+        Row(
+          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          sciRow2.forEach { sci ->
+            SciKeyButton(
+              label = sci,
+              active = false,
+              onClick = {
+                haptics.operator()
+                onKeyPress(sci)
+              },
+              modifier = Modifier.weight(1f)
+            )
           }
         }
       }
 
       Spacer(modifier = Modifier.height(10.dp))
 
+      // Pull-down-to-open-History on the entire number pad area.
+      // Observes PointerEventPass.Initial so normal taps & rapid presses are NEVER blocked,
+      // yields to HorizontalPager on horizontal drags (swipe to EMI), and cancels the button
+      // press cleanly once a deliberate vertical downward pull exceeds touchSlop.
+      val density = LocalDensity.current
+      val triggerPx = with(density) { 68.dp.toPx() }
+      val keypadPullOffset = remember { Animatable(0f) }
+      val keypadScope = rememberCoroutineScope()
+      val currentOnOpenHistory by androidx.compose.runtime.rememberUpdatedState(onOpenHistory)
+
       Column(
         verticalArrangement = Arrangement.spacedBy(keyGap),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+          .fillMaxWidth()
+          .graphicsLayer {
+            translationY = keypadPullOffset.value
+          }
+          .pointerInput(Unit) {
+            val touchSlop = viewConfiguration.touchSlop
+            awaitEachGesture {
+              val down = awaitFirstDown(
+                requireUnconsumed = false,
+                pass = PointerEventPass.Initial
+              )
+              val startPos = down.position
+              var gestureMode = 0 // 0=undecided, 1=pull-down-history, 2=yield-horizontal
+              var maxPull = 0f
+              var triggered = false
+
+              while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                  if (gestureMode == 1 && !triggered && maxPull > triggerPx * 0.72f) {
+                    currentOnOpenHistory()
+                  }
+                  if (keypadPullOffset.value != 0f) {
+                    keypadScope.launch {
+                      keypadPullOffset.animateTo(0f, AppMotion.spatialSpring())
+                    }
+                  }
+                  break
+                }
+
+                val dx = change.position.x - startPos.x
+                val dy = change.position.y - startPos.y
+
+                if (gestureMode == 0) {
+                  if (abs(dx) > touchSlop && abs(dx) > abs(dy) * 1.15f) {
+                    gestureMode = 2 // Horizontal swipe — yield to EMI pager
+                  } else if (dy > touchSlop && dy > abs(dx) * 1.35f) {
+                    gestureMode = 1 // Deliberate downward pull — open History!
+                  }
+                }
+
+                if (gestureMode == 1) {
+                  change.consume() // Cancels underlying button tap cleanly
+                  val pull = dy.coerceAtLeast(0f)
+                  maxPull = maxOf(maxPull, pull)
+                  val damped = (pull * 0.34f).coerceAtMost(48f)
+                  keypadScope.launch { keypadPullOffset.snapTo(damped) }
+                  if (!triggered && pull > triggerPx * 1.35f) {
+                    triggered = true
+                    currentOnOpenHistory()
+                  }
+                }
+              }
+            }
+          }
       ) {
         mainRows.forEach { row ->
           Row(

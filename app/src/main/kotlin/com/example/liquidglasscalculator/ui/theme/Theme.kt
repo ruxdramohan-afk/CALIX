@@ -224,106 +224,59 @@ private fun buildPalette(
     }
 
     AppThemeStyle.MATERIAL_YOU -> {
-      if (dynamicScheme != null) {
-        val bg = if (isDark) dynamicScheme.surfaceContainerLowest else dynamicScheme.surfaceContainerLow
-        val panelTop = if (isDark) dynamicScheme.surfaceContainerHigh else dynamicScheme.surfaceContainerHigh
-        val panelBot = dynamicScheme.surfaceContainer
-        CalculatorPalette(
-          isDark = isDark,
-          style = style,
-          background = bg,
-          showAmbientOrbs = false,
-          orbColors = emptyList(),
-          panelFillTop = panelTop,
-          panelFillBottom = panelBot,
-          panelBorderTop = dynamicScheme.outlineVariant.copy(alpha = if (isDark) 0.55f else 0.70f),
-          panelBorderBottom = dynamicScheme.primary.copy(alpha = if (isDark) 0.22f else 0.16f),
-          panelBorderWidth = 1.dp,
-          numberKeyFillTop = dynamicScheme.surfaceContainerHigh,
-          numberKeyFillBottom = dynamicScheme.surfaceContainer,
-          functionKeyFillTop = dynamicScheme.secondaryContainer,
-          functionKeyFillBottom = dynamicScheme.secondaryContainer.copy(alpha = 0.90f),
-          operatorKeyFillTop = dynamicScheme.tertiaryContainer,
-          operatorKeyFillBottom = dynamicScheme.tertiaryContainer.copy(alpha = 0.90f),
-          equalsKeyFillTop = dynamicScheme.primary,
-          equalsKeyFillBottom = dynamicScheme.primary.copy(alpha = 0.88f),
-          keyBorderTop = dynamicScheme.outlineVariant.copy(alpha = if (isDark) 0.35f else 0.50f),
-          keyBorderBottom = dynamicScheme.outlineVariant.copy(alpha = 0.12f),
-          keyBorderWidth = 0.8.dp,
-          textPrimary = dynamicScheme.onSurface,
-          textSecondary = dynamicScheme.onSurfaceVariant,
-          textMuted = dynamicScheme.onSurfaceVariant.copy(alpha = 0.72f),
-          textOperator = dynamicScheme.onTertiaryContainer,
-          textFunction = dynamicScheme.onSecondaryContainer,
-          textOnEquals = dynamicScheme.onPrimary,
-          accent = dynamicScheme.primary,
-          accentSecondary = dynamicScheme.tertiary,
-          accentSoft = dynamicScheme.primaryContainer.copy(alpha = 0.60f),
-          sheetBackground = dynamicScheme.surfaceContainerLow,
-          sheetSurface = dynamicScheme.surfaceContainerHigh,
-          pillTrack = dynamicScheme.surfaceContainerHighest,
-          pillActive = dynamicScheme.primaryContainer,
-          pillTextActive = dynamicScheme.onPrimaryContainer,
-          pillTextInactive = dynamicScheme.onSurfaceVariant,
-          divider = dynamicScheme.outlineVariant.copy(alpha = 0.50f),
-          danger = dynamicScheme.error,
-          keyCornerRadius = 28.dp,
-          panelCornerRadius = 32.dp
-        )
-      } else {
-        // Expressive tonal fallback for Android < 12 derived cleanly from chosenAccent
-        val bg = if (isDark) Color(0xFF0E1117) else Color(0xFFE6EAF2)
-        val panelTop = if (isDark) Color(0xFF1A202C) else Color(0xFFF3F6FA)
-        val panelBot = if (isDark) Color(0xFF151A24) else Color(0xFFE9EEF6)
-        val keyNumTop = if (isDark) Color(0xFF202736) else Color(0xFFF2F5FA)
-        val keyNumBot = if (isDark) Color(0xFF1A202D) else Color(0xFFE4E9F2)
-        val keyFuncTop = if (isDark) Color(0xFF2C364A) else Color(0xFFD5DDEC)
-        val keyFuncBot = if (isDark) Color(0xFF252E3F) else Color(0xFFC8D2E5)
-        val keyOpTop = chosenAccent.copy(alpha = if (isDark) 0.34f else 0.24f)
-        val keyOpBot = chosenAccent.copy(alpha = if (isDark) 0.24f else 0.16f)
-        CalculatorPalette(
-          isDark = isDark,
-          style = style,
-          background = bg,
-          showAmbientOrbs = false,
-          orbColors = emptyList(),
-          panelFillTop = panelTop,
-          panelFillBottom = panelBot,
-          panelBorderTop = if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.72f),
-          panelBorderBottom = chosenAccent.copy(alpha = if (isDark) 0.22f else 0.18f),
-          panelBorderWidth = 1.dp,
-          numberKeyFillTop = keyNumTop,
-          numberKeyFillBottom = keyNumBot,
-          functionKeyFillTop = keyFuncTop,
-          functionKeyFillBottom = keyFuncBot,
-          operatorKeyFillTop = keyOpTop,
-          operatorKeyFillBottom = keyOpBot,
-          equalsKeyFillTop = chosenAccent,
-          equalsKeyFillBottom = chosenAccent.copy(alpha = 0.86f),
-          keyBorderTop = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.65f),
-          keyBorderBottom = if (isDark) Color.Black.copy(alpha = 0.25f) else Color(0xFF0F172A).copy(alpha = 0.10f),
-          keyBorderWidth = 0.8.dp,
-          textPrimary = if (isDark) Color(0xFFEEF2FA) else Color(0xFF111827),
-          textSecondary = if (isDark) Color(0xFFB3BDD1) else Color(0xFF374151),
-          textMuted = if (isDark) Color(0xFF8390A8) else Color(0xFF5A6577),
-          textOperator = if (isDark) Color.White else chosenAccent,
-          textFunction = if (isDark) Color(0xFFDAE2F5) else Color(0xFF1E293B),
-          textOnEquals = chosenAccent.contrastContent(),
-          accent = chosenAccent,
-          accentSecondary = if (isDark) Color(0xFFB4C5FF) else Color(0xFF4338CA),
-          accentSoft = chosenAccent.copy(alpha = if (isDark) 0.22f else 0.16f),
-          sheetBackground = if (isDark) Color(0xFF141821) else Color(0xFFECEFF6),
-          sheetSurface = if (isDark) Color(0xFF1D2330) else Color(0xFFF5F7FB),
-          pillTrack = if (isDark) Color(0xFF202736) else Color(0xFFDDE3EE),
-          pillActive = chosenAccent.copy(alpha = if (isDark) 0.30f else 0.22f),
-          pillTextActive = if (isDark) Color.White else Color(0xFF0F172A),
-          pillTextInactive = if (isDark) Color(0xFFA0ABC0) else Color(0xFF475569),
-          divider = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.10f),
-          danger = if (isDark) Color(0xFFFF8A80) else Color(0xFFC62828),
-          keyCornerRadius = 28.dp,
-          panelCornerRadius = 32.dp
-        )
-      }
+      // Dedicated Material 3 Expressive tonal palette — clearly distinct from wallpaper Dynamic!
+      // Supports custom accent colors across both light and dark modes with crisp surface hierarchy.
+      val bg = if (isDark) Color(0xFF12131A) else Color(0xFFE5E7F0)
+      val panelTop = if (isDark) Color(0xFF1F212D) else Color(0xFFF3F4F9)
+      val panelBot = if (isDark) Color(0xFF191B26) else Color(0xFFEBEDF5)
+      val keyNumTop = if (isDark) Color(0xFF262938) else Color(0xFFECEEF6)
+      val keyNumBot = if (isDark) Color(0xFF202330) else Color(0xFFE2E5F0)
+      val keyFuncTop = if (isDark) Color(0xFF34394E) else Color(0xFFD2D7E8)
+      val keyFuncBot = if (isDark) Color(0xFF2C3144) else Color(0xFFC5CBE0)
+      val keyOpTop = chosenAccent.copy(alpha = if (isDark) 0.34f else 0.25f)
+      val keyOpBot = chosenAccent.copy(alpha = if (isDark) 0.22f else 0.16f)
+      CalculatorPalette(
+        isDark = isDark,
+        style = style,
+        background = bg,
+        showAmbientOrbs = false,
+        orbColors = emptyList(),
+        panelFillTop = panelTop,
+        panelFillBottom = panelBot,
+        panelBorderTop = if (isDark) Color(0xFF424760).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.72f),
+        panelBorderBottom = chosenAccent.copy(alpha = if (isDark) 0.24f else 0.18f),
+        panelBorderWidth = 1.dp,
+        numberKeyFillTop = keyNumTop,
+        numberKeyFillBottom = keyNumBot,
+        functionKeyFillTop = keyFuncTop,
+        functionKeyFillBottom = keyFuncBot,
+        operatorKeyFillTop = keyOpTop,
+        operatorKeyFillBottom = keyOpBot,
+        equalsKeyFillTop = chosenAccent,
+        equalsKeyFillBottom = chosenAccent.copy(alpha = 0.88f),
+        keyBorderTop = if (isDark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.65f),
+        keyBorderBottom = if (isDark) Color.Black.copy(alpha = 0.26f) else Color(0xFF1E2235).copy(alpha = 0.10f),
+        keyBorderWidth = 0.8.dp,
+        textPrimary = if (isDark) Color(0xFFEDF0F8) else Color(0xFF151826),
+        textSecondary = if (isDark) Color(0xFFB5BCD1) else Color(0xFF3E445C),
+        textMuted = if (isDark) Color(0xFF838BA6) else Color(0xFF606782),
+        textOperator = if (isDark) Color.White else chosenAccent,
+        textFunction = if (isDark) Color(0xFFDFE4F5) else Color(0xFF1F2438),
+        textOnEquals = chosenAccent.contrastContent(),
+        accent = chosenAccent,
+        accentSecondary = if (isDark) Color(0xFFC0C9FF) else Color(0xFF4F46E5),
+        accentSoft = chosenAccent.copy(alpha = if (isDark) 0.24f else 0.16f),
+        sheetBackground = if (isDark) Color(0xFF171923) else Color(0xFFECEEF6),
+        sheetSurface = if (isDark) Color(0xFF222534) else Color(0xFFF6F7FB),
+        pillTrack = if (isDark) Color(0xFF232636) else Color(0xFFD8DCEB),
+        pillActive = chosenAccent.copy(alpha = if (isDark) 0.30f else 0.22f),
+        pillTextActive = if (isDark) Color.White else Color(0xFF151826),
+        pillTextInactive = if (isDark) Color(0xFFA0A8C2) else Color(0xFF4B526D),
+        divider = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF1E2235).copy(alpha = 0.10f),
+        danger = if (isDark) Color(0xFFFF8A80) else Color(0xFFC62828),
+        keyCornerRadius = 30.dp,
+        panelCornerRadius = 34.dp
+      )
     }
 
     AppThemeStyle.PASTEL -> {
@@ -540,7 +493,7 @@ fun LiquidGlassCalculatorTheme(
 
   val context = LocalContext.current
   val dynamicScheme = if (
-    (themeStyle == AppThemeStyle.DYNAMIC || themeStyle == AppThemeStyle.MATERIAL_YOU) &&
+    themeStyle == AppThemeStyle.DYNAMIC &&
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
   ) {
     if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
