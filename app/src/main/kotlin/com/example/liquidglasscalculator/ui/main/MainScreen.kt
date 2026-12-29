@@ -23,10 +23,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,7 +76,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -133,6 +138,7 @@ fun MainScreen(
   var showSettingsSheet by remember { mutableStateOf(false) }
   var toastMessage by remember { mutableStateOf<String?>(null) }
   var pendingRestore by remember { mutableStateOf<HistoryEntry?>(null) }
+  var auroraBoost by remember { mutableStateOf(false) }
 
   val isOverlayOpen = showHistorySheet || showSettingsSheet
 
@@ -150,7 +156,7 @@ fun MainScreen(
 
   LaunchedEffect(toastMessage) {
     if (toastMessage != null) {
-      delay(1800)
+      delay(2000)
       toastMessage = null
     }
   }
@@ -162,7 +168,11 @@ fun MainScreen(
   ) {
     // GPU-cached ambient orbs (zero recomposition per frame!)
     if (palette.showAmbientOrbs && palette.orbColors.size >= 3) {
-      LiquidAmbientBackground(orbColors = palette.orbColors, isDark = palette.isDark)
+      LiquidAmbientBackground(
+        orbColors = palette.orbColors,
+        isDark = palette.isDark,
+        boosted = auroraBoost
+      )
     }
 
     Column(
@@ -216,6 +226,11 @@ fun MainScreen(
             onOpenHistory = {
               haptics.tap()
               showHistorySheet = true
+            },
+            onToggleAuroraBoost = {
+              haptics.action()
+              auroraBoost = !auroraBoost
+              toastMessage = if (auroraBoost) "Aurora Boost ON" else "Aurora Boost OFF"
             },
             onToast = { toastMessage = it }
           )
@@ -435,6 +450,7 @@ private fun CalculatorTab(
   onUpdatePreferences: (AppPreferences) -> Unit,
   onAddHistory: (HistoryEntry) -> Unit,
   onOpenHistory: () -> Unit,
+  onToggleAuroraBoost: () -> Unit,
   onToast: (String) -> Unit
 ) {
   @Suppress("DEPRECATION")
@@ -536,6 +552,12 @@ private fun CalculatorTab(
           expression = if (evaluated == "Error") "" else evaluated
           justEvaluated = true
           evalPulse++
+          when (evaluated) {
+            "42" -> onToast("The answer to everything")
+            "777" -> onToast("Lucky prism!")
+            "1337" -> onToast("Elite math unlocked")
+            "314159" -> onToast("Pi vibes")
+          }
         }
       }
       "( )" -> {
@@ -705,6 +727,12 @@ private fun CalculatorTab(
           }
         },
         onOpenHistory = onOpenHistory,
+        onToggleAuroraBoost = onToggleAuroraBoost,
+        onSpectrumPulse = {
+          haptics.action()
+          evalPulse++
+          onToast("Prism Mode: Spectrum Pulse")
+        },
         onCopy = {
           val toCopy = if (justEvaluated || preview == null) resultText else preview
           haptics.operator()
@@ -919,19 +947,26 @@ private fun CalculatorTab(
 @Composable
 private fun LiquidAmbientBackground(
   orbColors: List<Color>,
-  isDark: Boolean
+  isDark: Boolean,
+  boosted: Boolean = false
 ) {
   val infiniteTransition = rememberInfiniteTransition(label = "ambient_orbs")
+  val cycleMs = if (boosted) 7000 else 20000
   val phaseState = infiniteTransition.animateFloat(
     initialValue = 0f,
     targetValue = (2 * PI).toFloat(),
     animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = 20000, easing = LinearEasing),
+      animation = tween(durationMillis = cycleMs, easing = LinearEasing),
       repeatMode = RepeatMode.Restart
     ),
     label = "orb_phase"
   )
-  val alphaBoost = if (isDark) 0.44f else 0.28f
+  val alphaBoost = when {
+    boosted && isDark -> 0.62f
+    boosted -> 0.44f
+    isDark -> 0.44f
+    else -> 0.28f
+  }
 
   Box(modifier = Modifier.fillMaxSize()) {
     // Orb 1 — top-left
@@ -1016,6 +1051,8 @@ private fun GlassDisplayPanel(
   memoryFormatted: String,
   onSwipeBackspace: () -> Unit,
   onOpenHistory: () -> Unit,
+  onToggleAuroraBoost: () -> Unit,
+  onSpectrumPulse: () -> Unit,
   onCopy: () -> Unit,
   onPaste: () -> Unit,
   modifier: Modifier = Modifier
@@ -1103,34 +1140,54 @@ private fun GlassDisplayPanel(
         }
       }
       .pointerInput(Unit) {
+        var tapCount = 0
+        var lastTapTime = 0L
+        awaitEachGesture {
+          awaitFirstDown(requireUnconsumed = false)
+          val now = System.currentTimeMillis()
+          tapCount = if (now - lastTapTime < 550L) tapCount + 1 else 1
+          lastTapTime = now
+          if (tapCount >= 7) {
+            tapCount = 0
+            onSpectrumPulse()
+          }
+        }
+      }
+      .pointerInput(Unit) {
+        var upAccum = 0f
         detectDragGestures(
           onDragStart = {
             horizAccum = 0f
             pullAccum = 0f
+            upAccum = 0f
             lockedAxis = 0
             historyTriggered = false
           },
           onDragEnd = {
             if (lockedAxis == 2 && !historyTriggered && pullAccum > 130f) {
               onOpenHistory()
+            } else if (lockedAxis == 3 && upAccum > 110f) {
+              onToggleAuroraBoost()
             }
             horizAccum = 0f
             pullAccum = 0f
+            upAccum = 0f
             lockedAxis = 0
             historyTriggered = false
           },
           onDragCancel = {
             horizAccum = 0f
             pullAccum = 0f
+            upAccum = 0f
             lockedAxis = 0
             historyTriggered = false
           },
           onDrag = { _, dragAmount ->
             if (lockedAxis == 0) {
-              if (abs(dragAmount.x) > abs(dragAmount.y) + 2f) {
-                lockedAxis = 1
-              } else if (dragAmount.y > abs(dragAmount.x) + 2f) {
-                lockedAxis = 2
+              when {
+                abs(dragAmount.x) > abs(dragAmount.y) + 2f -> lockedAxis = 1
+                dragAmount.y > abs(dragAmount.x) + 2f -> lockedAxis = 2
+                dragAmount.y < -(abs(dragAmount.x) + 2f) -> lockedAxis = 3
               }
             }
             when (lockedAxis) {
@@ -1147,6 +1204,9 @@ private fun GlassDisplayPanel(
                   historyTriggered = true
                   onOpenHistory()
                 }
+              }
+              3 -> {
+                upAccum = (upAccum - dragAmount.y).coerceAtLeast(0f)
               }
             }
           }
@@ -1400,28 +1460,54 @@ private fun SciKeyButton(
   modifier: Modifier = Modifier
 ) {
   val palette = LocalCalcPalette.current
-  val interactionSource = remember { MutableInteractionSource() }
-  val isPressed by interactionSource.collectIsPressedAsState()
-  val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.90f else 1f,
-    animationSpec = AppMotion.tactileSpring(),
-    label = "sci_scale"
-  )
+  val scope = rememberCoroutineScope()
+  val scaleAnim = remember { Animatable(1f) }
+  val glowAnim = remember { Animatable(0f) }
+  val currentOnClick by androidx.compose.runtime.rememberUpdatedState(onClick)
+  val glowColor = if (palette.isDark) Color.White else palette.accent
+
   Box(
     modifier = modifier
       .height(38.dp)
       .graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        val s = scaleAnim.value
+        scaleX = s
+        scaleY = s
       }
       .clip(RoundedCornerShape(14.dp))
       .background(if (active) palette.accentSoft else palette.pillTrack)
+      .drawBehind {
+        val g = glowAnim.value
+        if (g > 0.01f) {
+          drawRoundRect(
+            color = glowColor.copy(alpha = g * (if (palette.isDark) 0.24f else 0.18f)),
+            cornerRadius = CornerRadius(14.dp.toPx())
+          )
+        }
+      }
       .border(
         width = 0.8.dp,
         color = if (active) palette.accent else palette.divider,
         shape = RoundedCornerShape(14.dp)
       )
-      .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+      .pointerInput(Unit) {
+        awaitEachGesture {
+          awaitFirstDown(requireUnconsumed = false)
+          scope.launch { glowAnim.snapTo(1f) }
+          scope.launch { scaleAnim.animateTo(0.89f, AppMotion.tactileSpring()) }
+          val up = waitForUpOrCancellation()
+          scope.launch { scaleAnim.animateTo(1f, AppMotion.tactileSpring()) }
+          scope.launch { glowAnim.animateTo(0f, tween(200, easing = AppMotion.EmphasizedEasing)) }
+          if (up != null) currentOnClick()
+        }
+      }
+      .semantics(mergeDescendants = true) {
+        role = Role.Button
+        onClick {
+          currentOnClick()
+          true
+        }
+      },
     contentAlignment = Alignment.Center
   ) {
     Text(
@@ -1435,9 +1521,9 @@ private fun SciKeyButton(
 }
 
 /**
- * High-efficiency Material Expressive key button.
- * Caches glass gradients inside drawWithCache and drives press/release feedback
- * solely via GPU graphicsLayer (scale + highlight alpha) for locked 90/120Hz fluidity.
+ * High-efficiency Material Expressive key button with ZERO press delay.
+ * Uses awaitEachGesture + awaitFirstDown so even ultra-rapid taps illuminate
+ * immediately on frame 0 (ACTION_DOWN) alongside crisp haptic feedback.
  */
 @Composable
 private fun ExpressiveCalcButton(
@@ -1449,28 +1535,11 @@ private fun ExpressiveCalcButton(
   modifier: Modifier = Modifier
 ) {
   val palette = LocalCalcPalette.current
-  val interactionSource = remember { MutableInteractionSource() }
-  val isPressed by interactionSource.collectIsPressedAsState()
+  val scope = rememberCoroutineScope()
+  val scaleAnim = remember { Animatable(1f) }
+  val glowAnim = remember { Animatable(0f) }
   val currentHaptic by androidx.compose.runtime.rememberUpdatedState(onPressHaptic)
-
-  LaunchedEffect(interactionSource) {
-    interactionSource.interactions.collect { interaction ->
-      if (interaction is PressInteraction.Press) {
-        currentHaptic()
-      }
-    }
-  }
-
-  val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.91f else 1f,
-    animationSpec = AppMotion.tactileSpring(),
-    label = "btn_scale"
-  )
-  val pressGlowAlpha by animateFloatAsState(
-    targetValue = if (isPressed) (if (palette.isDark) 0.22f else 0.16f) else 0f,
-    animationSpec = AppMotion.quickFade(),
-    label = "btn_glow"
-  )
+  val currentOnClick by androidx.compose.runtime.rememberUpdatedState(onClick)
 
   val (topColor, bottomColor) = when (style) {
     ButtonStyle.Number -> palette.numberKeyFillTop to palette.numberKeyFillBottom
@@ -1491,12 +1560,23 @@ private fun ExpressiveCalcButton(
   val borderTop = palette.keyBorderTop
   val borderBottom = palette.keyBorderBottom
   val isDark = palette.isDark
+  val glowColor = when {
+    style == ButtonStyle.Equals -> Color.White
+    isDark -> Color.White
+    else -> palette.accent
+  }
+  val glowPeakAlpha = when {
+    style == ButtonStyle.Equals -> 0.30f
+    isDark -> 0.26f
+    else -> 0.22f
+  }
 
   Box(
     modifier = modifier
       .graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        val s = scaleAnim.value
+        scaleX = s
+        scaleY = s
       }
       .drawWithCache {
         val cr = CornerRadius(cornerRadius.toPx())
@@ -1507,7 +1587,7 @@ private fun ExpressiveCalcButton(
         )
         val sheenBrush = Brush.linearGradient(
           colors = listOf(
-            Color.White.copy(alpha = if (isDark) 0.10f else 0.28f),
+            Color.White.copy(alpha = if (isDark) 0.10f else 0.24f),
             Color.Transparent
           ),
           start = Offset.Zero,
@@ -1529,20 +1609,38 @@ private fun ExpressiveCalcButton(
         }
       }
       .drawBehind {
-        if (pressGlowAlpha > 0.005f) {
+        val g = glowAnim.value
+        if (g > 0.005f) {
           drawRoundRect(
-            color = Color.White.copy(alpha = pressGlowAlpha),
+            color = glowColor.copy(alpha = g * glowPeakAlpha),
             cornerRadius = CornerRadius(cornerRadius.toPx())
           )
         }
       }
       .clip(RoundedCornerShape(cornerRadius))
-      .clickable(
-        interactionSource = interactionSource,
-        indication = null,
-        onClick = onClick
-      )
-      .semantics { contentDescription = contentDesc },
+      .pointerInput(Unit) {
+        awaitEachGesture {
+          awaitFirstDown(requireUnconsumed = false)
+          // Frame 0: Instant haptic + instant bright illumination + crisp spring press!
+          currentHaptic()
+          scope.launch { glowAnim.snapTo(1f) }
+          scope.launch { scaleAnim.animateTo(0.91f, AppMotion.tactileSpring()) }
+          val up = waitForUpOrCancellation()
+          scope.launch { scaleAnim.animateTo(1f, AppMotion.tactileSpring()) }
+          scope.launch { glowAnim.animateTo(0f, tween(210, easing = AppMotion.EmphasizedEasing)) }
+          if (up != null) {
+            currentOnClick()
+          }
+        }
+      }
+      .semantics(mergeDescendants = true) {
+        contentDescription = contentDesc
+        role = Role.Button
+        onClick {
+          currentOnClick()
+          true
+        }
+      },
     contentAlignment = Alignment.Center
   ) {
     Text(

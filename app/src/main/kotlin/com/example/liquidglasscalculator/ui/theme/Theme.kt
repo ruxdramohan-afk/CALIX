@@ -225,8 +225,8 @@ private fun buildPalette(
 
     AppThemeStyle.MATERIAL_YOU -> {
       if (dynamicScheme != null) {
-        val bg = dynamicScheme.surfaceContainerLowest
-        val panelTop = dynamicScheme.surfaceContainerHigh
+        val bg = if (isDark) dynamicScheme.surfaceContainerLowest else dynamicScheme.surfaceContainerLow
+        val panelTop = if (isDark) dynamicScheme.surfaceContainerHigh else dynamicScheme.surfaceContainerHigh
         val panelBot = dynamicScheme.surfaceContainer
         CalculatorPalette(
           isDark = isDark,
@@ -374,41 +374,41 @@ private fun buildPalette(
         CalculatorPalette(
           isDark = false,
           style = style,
-          background = Color(0xFFFDF2F8),
+          background = Color(0xFFF3DDE9),
           showAmbientOrbs = true,
-          orbColors = listOf(Color(0xFFF9A8D4), Color(0xFFA7F3D0), Color(0xFFC4B5FD)),
-          panelFillTop = Color.White.copy(alpha = 0.82f),
-          panelFillBottom = Color(0xFFFFF5FA).copy(alpha = 0.72f),
-          panelBorderTop = Color.White,
-          panelBorderBottom = Color(0xFFFBCFE8),
-          panelBorderWidth = 1.dp,
-          numberKeyFillTop = Color.White.copy(alpha = 0.90f),
-          numberKeyFillBottom = Color(0xFFFFFAFD).copy(alpha = 0.85f),
-          functionKeyFillTop = Color(0xFFEDE9FE),
-          functionKeyFillBottom = Color(0xFFDDD6FE),
-          operatorKeyFillTop = Color(0xFFFCE7F3),
-          operatorKeyFillBottom = Color(0xFFFBCFE8),
-          equalsKeyFillTop = Color(0xFF6EE7B7),
-          equalsKeyFillBottom = Color(0xFF34D399),
-          keyBorderTop = Color.White,
-          keyBorderBottom = Color(0xFF9D174D).copy(alpha = 0.08f),
-          keyBorderWidth = 0.8.dp,
-          textPrimary = Color(0xFF2E1A36),
-          textSecondary = Color(0xFF6B4C7A),
-          textMuted = Color(0xFF9D7CAD),
-          textOperator = Color(0xFF9D174D),
-          textFunction = Color(0xFF5B21B6),
-          textOnEquals = Color(0xFF064E3B),
-          accent = Color(0xFF059669),
-          accentSecondary = Color(0xFFDB2777),
-          accentSoft = Color(0xFFFBCFE8).copy(alpha = 0.65f),
-          sheetBackground = Color(0xFFFFF7FB),
-          sheetSurface = Color.White,
-          pillTrack = Color(0xFFF3E8FF),
-          pillActive = Color.White,
-          pillTextActive = Color(0xFF4C1D95),
-          pillTextInactive = Color(0xFF7E5A9B),
-          divider = Color(0xFF4C1D95).copy(alpha = 0.09f),
+          orbColors = listOf(Color(0xFFF472B6).copy(alpha = 0.45f), Color(0xFF34D399).copy(alpha = 0.38f), Color(0xFFA78BFA).copy(alpha = 0.45f)),
+          panelFillTop = Color(0xFFFAF0F6).copy(alpha = 0.90f),
+          panelFillBottom = Color(0xFFF2E2EC).copy(alpha = 0.84f),
+          panelBorderTop = Color(0xFFFDF7FA).copy(alpha = 0.82f),
+          panelBorderBottom = Color(0xFFBE185D).copy(alpha = 0.16f),
+          panelBorderWidth = 1.1.dp,
+          numberKeyFillTop = Color(0xFFFAF2F7).copy(alpha = 0.92f),
+          numberKeyFillBottom = Color(0xFFF2E5EE).copy(alpha = 0.88f),
+          functionKeyFillTop = Color(0xFFDDD0FA),
+          functionKeyFillBottom = Color(0xFFCFC0F5),
+          operatorKeyFillTop = Color(0xFFF6CBE2),
+          operatorKeyFillBottom = Color(0xFFEFB2D2),
+          equalsKeyFillTop = Color(0xFF34D399),
+          equalsKeyFillBottom = Color(0xFF10B981),
+          keyBorderTop = Color(0xFFFDF7FA).copy(alpha = 0.78f),
+          keyBorderBottom = Color(0xFF831843).copy(alpha = 0.12f),
+          keyBorderWidth = 0.9.dp,
+          textPrimary = Color(0xFF26132E),
+          textSecondary = Color(0xFF543563),
+          textMuted = Color(0xFF78548B),
+          textOperator = Color(0xFF831843),
+          textFunction = Color(0xFF4C1D95),
+          textOnEquals = Color(0xFF042F2E),
+          accent = Color(0xFF047857),
+          accentSecondary = Color(0xFFBE185D),
+          accentSoft = Color(0xFFF4B6D6).copy(alpha = 0.65f),
+          sheetBackground = Color(0xFFF5E6EF),
+          sheetSurface = Color(0xFFFCF4F8),
+          pillTrack = Color(0xFFE6D4F0),
+          pillActive = Color(0xFFFCF5F9),
+          pillTextActive = Color(0xFF3B0764),
+          pillTextInactive = Color(0xFF6B4685),
+          divider = Color(0xFF4C1D95).copy(alpha = 0.13f),
           danger = Color(0xFFBE123C),
           keyCornerRadius = 28.dp,
           panelCornerRadius = 32.dp
@@ -417,19 +417,21 @@ private fun buildPalette(
     }
 
     AppThemeStyle.MINIMAL -> {
-      val bg = if (isDark) Color(0xFF121214) else Color(0xFFFAFAFA)
-      val panel = if (isDark) Color(0xFF18181B) else Color(0xFFFFFFFF)
-      val border = if (isDark) Color(0xFF2C2C31) else Color(0xFFE5E7EB)
-      val keyNum = if (isDark) Color(0xFF1C1C20) else Color(0xFFF3F4F6)
-      val keyFunc = if (isDark) Color(0xFF26262B) else Color(0xFFE5E7EB)
+      val bg = if (isDark) Color(0xFF121214) else Color(0xFFE6E9EE)
+      val panelTop = if (isDark) Color(0xFF18181B) else Color(0xFFF2F4F7)
+      val panelBot = if (isDark) Color(0xFF18181B) else Color(0xFFECEFF4)
+      val border = if (isDark) Color(0xFF2C2C31) else Color(0xFFCFD5DF)
+      val keyNum = if (isDark) Color(0xFF1C1C20) else Color(0xFFEDF0F4)
+      val keyFunc = if (isDark) Color(0xFF26262B) else Color(0xFFD5DBE5)
+      val keyOp = if (isDark) Color(0xFF27272A) else Color(0xFFCBD3E0)
       CalculatorPalette(
         isDark = isDark,
         style = style,
         background = bg,
         showAmbientOrbs = false,
         orbColors = emptyList(),
-        panelFillTop = panel,
-        panelFillBottom = panel,
+        panelFillTop = panelTop,
+        panelFillBottom = panelBot,
         panelBorderTop = border,
         panelBorderBottom = border,
         panelBorderWidth = 1.dp,
@@ -437,30 +439,30 @@ private fun buildPalette(
         numberKeyFillBottom = keyNum,
         functionKeyFillTop = keyFunc,
         functionKeyFillBottom = keyFunc,
-        operatorKeyFillTop = if (isDark) Color(0xFF27272A) else Color(0xFFE4E4E7),
-        operatorKeyFillBottom = if (isDark) Color(0xFF27272A) else Color(0xFFE4E4E7),
+        operatorKeyFillTop = keyOp,
+        operatorKeyFillBottom = keyOp,
         equalsKeyFillTop = chosenAccent,
         equalsKeyFillBottom = chosenAccent,
         keyBorderTop = border,
         keyBorderBottom = border,
         keyBorderWidth = 0.8.dp,
-        textPrimary = if (isDark) Color(0xFFF4F4F5) else Color(0xFF111827),
-        textSecondary = if (isDark) Color(0xFFA1A1AA) else Color(0xFF52525B),
-        textMuted = if (isDark) Color(0xFF71717A) else Color(0xFF9CA3AF),
+        textPrimary = if (isDark) Color(0xFFF4F4F5) else Color(0xFF0F172A),
+        textSecondary = if (isDark) Color(0xFFA1A1AA) else Color(0xFF334155),
+        textMuted = if (isDark) Color(0xFF71717A) else Color(0xFF4B5563),
         textOperator = chosenAccent,
-        textFunction = if (isDark) Color(0xFFD4D4D8) else Color(0xFF27272A),
+        textFunction = if (isDark) Color(0xFFD4D4D8) else Color(0xFF1E293B),
         textOnEquals = chosenAccent.contrastContent(),
         accent = chosenAccent,
-        accentSecondary = if (isDark) Color(0xFFD4D4D8) else Color(0xFF3F3F46),
-        accentSoft = chosenAccent.copy(alpha = 0.14f),
+        accentSecondary = if (isDark) Color(0xFFD4D4D8) else Color(0xFF334155),
+        accentSoft = chosenAccent.copy(alpha = 0.16f),
         sheetBackground = bg,
-        sheetSurface = panel,
-        pillTrack = if (isDark) Color(0xFF1F1F23) else Color(0xFFECEEF1),
-        pillActive = if (isDark) Color(0xFF323238) else Color.White,
-        pillTextActive = if (isDark) Color.White else Color(0xFF111827),
-        pillTextInactive = if (isDark) Color(0xFF9CA3AF) else Color(0xFF6B7280),
+        sheetSurface = panelTop,
+        pillTrack = if (isDark) Color(0xFF1F1F23) else Color(0xFFD6DCE6),
+        pillActive = if (isDark) Color(0xFF323238) else Color(0xFFF5F7FA),
+        pillTextActive = if (isDark) Color.White else Color(0xFF0F172A),
+        pillTextInactive = if (isDark) Color(0xFF9CA3AF) else Color(0xFF475569),
         divider = border,
-        danger = Color(0xFFEF4444),
+        danger = Color(0xFFDC2626),
         keyCornerRadius = 18.dp,
         panelCornerRadius = 22.dp
       )

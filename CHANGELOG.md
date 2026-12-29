@@ -2,6 +2,26 @@
 
 All notable changes to **PrismCalc** will be documented in this file.
 
+## [1.3.0] - 2026-12-28
+
+### Fixed
+- **Instant Button Press Illumination**: Removed the 100ms Compose `TapIndicationDelay` caused by `collectIsPressedAsState()` inside `clickable`. `ExpressiveCalcButton` and `SciKeyButton` now use `awaitEachGesture` + `awaitFirstDown` to fire haptic feedback and snap illumination glow to 100% on frame 0 (`ACTION_DOWN`), smoothly releasing with `AppMotion.tactileSpring()` and a 210ms glow tail even during ultra-rapid taps. Preserved TalkBack accessibility via explicit `Role.Button` and `onClick` semantics.
+
+### Improved
+- **Light-Mode Theme Balancing** (dark modes untouched):
+  - **Pastel Light**: Deeper blush-lavender background (`#F3DDE9`), frosted rose-pearl display, richer lavender function keys, berry-blush operators, emerald-mint equals, and higher-contrast plum text.
+  - **Minimal Light**: Balanced architectural cool-stone tones (`#E6E9EE` bg, `#F2F4F7` display, distinct `#D5DBE5` function & `#CBD3E0` operator keys) with zero washed-out pure white glare.
+  - **Material You Light**: Switched dynamic background from pure-white `surfaceContainerLowest` to soft tonal `surfaceContainerLow`.
+
+### Added
+- **3 Subtle Easter Eggs** (non-intrusive, zero impact on normal math or accessibility):
+  - **Secret Results**: Evaluating `42`, `777`, `1337`, or `314159` reveals a playful toast message while preserving exact results & history.
+  - **Spectrum Pulse**: Tap the calculator display 7 times rapidly to trigger a prismatic glass shimmer pulse.
+  - **Aurora Boost**: Swipe upward on the display panel to toggle energized, faster-drifting aurora orbs.
+
+### Versioning
+- Bumped `versionCode` to `4` and `versionName` to `1.3.0`.
+
 ## [1.2.0] - 2026-12-28
 
 ### Fixed
