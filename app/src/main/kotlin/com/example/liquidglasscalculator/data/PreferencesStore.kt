@@ -13,7 +13,7 @@ enum class AppThemeStyle(val displayName: String, val subtitle: String) {
   MATERIAL_YOU("Material", "Expressive M3 tonal + accent"),
   PASTEL("Pastel", "Airy dreamy pastel tones"),
   MINIMAL("Mono", "Strictly monochrome precision"),
-  DYNAMIC("Dynamic", "Wallpaper colors & aurora")
+  DYNAMIC("Dynamic", "Wallpaper M3 colors, zero shadows")
 }
 
 enum class ThemeMode(val displayName: String) {
@@ -37,7 +37,8 @@ data class HistoryEntry(
   val id: Long,
   val expression: String,
   val result: String,
-  val timestampMillis: Long
+  val timestampMillis: Long,
+  val isFavorite: Boolean = false
 )
 
 @Immutable
@@ -46,6 +47,7 @@ data class AppPreferences(
   val themeMode: ThemeMode = ThemeMode.DARK,
   val accentPreset: AccentPreset = AccentPreset.CYAN,
   val hapticsEnabled: Boolean = true,
+  val livePreviewEnabled: Boolean = true,
   val angleUnit: AngleUnit = AngleUnit.DEG,
   val currencySymbol: String = "₹",
   val memoryValue: Double = 0.0,
@@ -67,6 +69,7 @@ class PreferencesStore(context: Context) {
       themeMode = ThemeMode.entries.find { it.name == modeName } ?: ThemeMode.DARK,
       accentPreset = AccentPreset.entries.find { it.name == accentName } ?: AccentPreset.CYAN,
       hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
+      livePreviewEnabled = prefs.getBoolean(KEY_LIVE_PREVIEW, true),
       angleUnit = AngleUnit.entries.find { it.name == angleName } ?: AngleUnit.DEG,
       currencySymbol = prefs.getString(KEY_CURRENCY, "₹") ?: "₹",
       memoryValue = prefs.getString(KEY_MEMORY, "0")?.toDoubleOrNull() ?: 0.0,
@@ -80,6 +83,7 @@ class PreferencesStore(context: Context) {
       .putString(KEY_THEME_MODE, p.themeMode.name)
       .putString(KEY_ACCENT, p.accentPreset.name)
       .putBoolean(KEY_HAPTICS, p.hapticsEnabled)
+      .putBoolean(KEY_LIVE_PREVIEW, p.livePreviewEnabled)
       .putString(KEY_ANGLE_UNIT, p.angleUnit.name)
       .putString(KEY_CURRENCY, p.currencySymbol)
       .putString(KEY_MEMORY, p.memoryValue.toString())
@@ -100,7 +104,8 @@ class PreferencesStore(context: Context) {
                 id = obj.optLong("id", System.nanoTime() + i),
                 expression = obj.getString("expr"),
                 result = obj.getString("res"),
-                timestampMillis = obj.optLong("ts", System.currentTimeMillis())
+                timestampMillis = obj.optLong("ts", System.currentTimeMillis()),
+                isFavorite = obj.optBoolean("fav", false)
               )
             )
           } catch (_: Exception) {
@@ -123,6 +128,7 @@ class PreferencesStore(context: Context) {
           .put("expr", entry.expression)
           .put("res", entry.result)
           .put("ts", entry.timestampMillis)
+          .put("fav", entry.isFavorite)
       )
     }
     prefs.edit().putString(KEY_HISTORY, arr.toString()).apply()
@@ -134,6 +140,7 @@ class PreferencesStore(context: Context) {
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_ACCENT = "accent_preset"
     private const val KEY_HAPTICS = "haptics_enabled"
+    private const val KEY_LIVE_PREVIEW = "live_preview_enabled"
     private const val KEY_ANGLE_UNIT = "angle_unit"
     private const val KEY_CURRENCY = "currency_symbol"
     private const val KEY_MEMORY = "memory_value"

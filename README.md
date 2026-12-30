@@ -11,18 +11,18 @@
   - **Material**: Sculptural Material 3 tonal hierarchy with animated Expressive key & header icons.
   - **Pastel**: Soft dreamy palette with animated Expressive icons.
   - **Mono**: Strictly monochromatic architectural theme with animated Expressive icons.
-  - **Dynamic**: Android 12+ wallpaper-derived dynamic color palette & ambient orbs.
-- **Material 3 Expressive Animated Icons**: Geometric Canvas-drawn icons on `Material`, `Mono`, and `Pastel` themes that react with zero-recomposition spring motion on touch-down, plus animated header controls.
+  - **Dynamic**: Clean Google Material You wallpaper-derived tonal palette (`dynamicDarkColorScheme` / `dynamicLightColorScheme`) with flat capsule keys, zero shadows, and balanced daylight/dark contrast.
+- **Material 3 Expressive Animated Icons**: Geometric Canvas-drawn icons on `Material`, `Mono`, `Pastel`, and `Dynamic` themes that react with zero-recomposition spring motion on touch-down, plus animated header controls.
 - **Engineered for 60 / 90 / 120Hz Fluidity**:
   - Frame-0 `ACTION_DOWN` touch illumination & independent native haptic feedback (`View.performHapticFeedback`).
   - Pre-composed `f(x)` scientific panel driven strictly in `layout` / `graphicsLayer` with constant main-key dimensions.
   - In-window spring-animated History & Settings sheets (`ExpressiveOverlaySheet`) eliminating `Dialog` window startup lag.
   - Single-pass pre-baked `ImageBitmap` ambient orbs paused during overlays.
-- **Scientific, Memory & Smart History**:
-  - `f(x)` scientific keypad (`sin`, `cos`, `tan`, inverse trig, `ln`, `log`, `exp`, `abs`, `√`, `x²`, `xʸ`, `π`, `e`, `x!`, `DEG`/`RAD`), smart parentheses, contextual `%`, persistent `MC`/`MR`/`M+`/`M−`.
-  - Pull down anywhere on the display **or number pad** for History, tap an entry to insert only its numeric result into your active expression, or swipe to delete.
-- **Interactive EMI Calculator**:
-  - Reducing-balance formula with 0% interest support, interactive Principal vs. Interest donut chart, live sliders, `Years`/`Months` auto-conversion, collapsible yearly amortization, Reset, Copy, and Share.
+- **Scientific, Undo/Redo, Sharing & Smart History**:
+  - `f(x)` scientific keypad with `DEG`/`RAD` toggle, `sin`/`cos`/`tan`, inverse trig, `ln`, `log`, `log₂`, `eˣ`, `10ˣ`, `³√`, `x³`, `1/x`, `|x|`, `mod`, `√`, `x²`, `xʸ`, `π`, `e`, `x!`, smart parentheses, contextual `%`, persistent `MC`/`MR`/`M+`/`M−`, plus **Undo/Redo** and optional **Live Expression Preview**.
+  - **Smart History**: Search calculations, star favourites (`★`), copy results, share as formatted text or a themed PNG card image, tap to insert only the numeric result into your active expression, or swipe to delete.
+- **EMI Pro**:
+  - Reducing-balance formula with 0% interest support, interactive Principal vs. Interest donut chart, live sliders, `Years`/`Months` auto-conversion, collapsible **Yearly & Monthly** amortization schedules, **Early Repayment (Prepayment) Savings Simulator**, side-by-side **Loan A vs Loan B Comparison**, Reset, Copy, and Share.
 
 ## Download APK
 

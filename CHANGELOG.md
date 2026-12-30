@@ -2,6 +2,31 @@
 
 All notable changes to **CALIX** (formerly PrismCalc) will be documented in this file.
 
+## [2.1.0] - 2026-12-30
+
+### Major Feature Release — Smart History, Live Preview Toggle, Undo/Redo, EMI Pro, Calculation Sharing, Scientific Expansion & Dynamic Theme Redesign
+- **Smart History (`HistorySheet.kt`, `PreferencesStore.kt`)**:
+  - Added live search across expressions, calculated results, and timestamps (`filterHistoryEntries`).
+  - Added persistent favourite starring (`HistoryEntry.isFavorite`) with a dedicated `Starred (★)` filter chip, one-tap result copy, visual card/text sharing, and non-destructive result insertion.
+- **Optional Live Expression Preview (`SettingsSheet.kt`, `PreferencesStore.kt`, `MainScreen.kt`)**:
+  - Added a persistent **Live Expression Preview** toggle (`livePreviewEnabled`) under Settings so users can show or hide real-time auto-calculated previews while typing.
+- **Undo & Redo (`MainScreen.kt`)**:
+  - Added up to 60-step expression/result state snapshots (`CalcSnapshot`) with responsive `Undo` and `Redo` header controls to recover accidentally deleted digits or restore prior expressions.
+- **EMI Pro (`EmiCalculator.kt`, `EmiScreen.kt`)**:
+  - Added `Calculator | Prepay | Compare` modes in the EMI tab.
+  - Added `Yearly | Monthly` paginated amortization breakdown (`MonthAmortization`).
+  - Added **Early Repayment Simulator** (`calculatePrepayment`) supporting extra monthly payments + one-time lump-sum prepayments with exact months saved, interest saved, and shareable summary (`buildPrepaymentShareText`).
+  - Added side-by-side **Loan Comparison** (`CompareLoansContent`) with EMI delta, interest delta, total repayment delta, and quick `Copy A → B` action.
+- **Calculation Sharing (`CalculationShare.kt`, `AndroidManifest.xml`, `file_paths.xml`)**:
+  - Added `ShareCalculationSheet` allowing users to share any calculation or Smart History entry either as clean formatted text or as a rendered themed `1080×680` PNG card image via `FileProvider`.
+- **Scientific Mode Upgrades (`CalculatorEngine.kt`, `MainScreen.kt`)**:
+  - Added direct header `DEG` / `RAD` toggle badge in scientific mode and upgraded the `2nd` 6×2 keypad with inverse trig (`sin⁻¹`, `cos⁻¹`, `tan⁻¹`), `eˣ`, `10ˣ`, cube root (`³√`), `x³`, reciprocal (`1/x`), `|x|`, binary log (`log₂`), and modulo (`mod`), alongside `sinh`/`cosh`/`tanh` parser support and existing `π`, `e`, `x!`, `ln`, and `log`.
+- **Dynamic Theme Redesign (`Theme.kt`)**:
+  - Redesigned `AppThemeStyle.DYNAMIC` to align cleanly with Google's Material You wallpaper palette (`dynamicDarkColorScheme`/`dynamicLightColorScheme`), replacing heavy borders, glare sheen, and ambient background orbs with flat capsule keys (`36.dp`), distinct tonal roles, and WCAG AA contrast safeguards across Light and Dark modes.
+
+### Versioning
+- Bumped `versionCode` to `10` and `versionName` to `2.1.0`.
+
 ## [2.0.2] - 2026-12-30
 
 ### Responsiveness, Swipe Navigation & Material 3 Redesign

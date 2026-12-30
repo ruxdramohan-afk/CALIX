@@ -40,6 +40,7 @@ class MainScreenTest {
           history = emptyList(),
           onUpdatePreferences = { prefsState = it },
           onAddHistory = {},
+          onToggleFavoriteHistory = {},
           onDeleteHistory = {},
           onClearHistory = {}
         )
@@ -48,11 +49,16 @@ class MainScreenTest {
   }
 
   @Test
-  fun calixRapidTapsTabSwitchAndMaterialThemeWork() {
+  fun calixRapidTapsUndoRedoTabSwitchAndMaterialThemeWork() {
     composeTestRule.onNodeWithText("7").performClick()
     composeTestRule.onNodeWithContentDescription("Add").performClick()
     composeTestRule.onNodeWithText("3").performClick()
     composeTestRule.onNodeWithContentDescription("Equals").performClick()
+    composeTestRule.onNodeWithText("10").assertExists()
+
+    composeTestRule.onNodeWithContentDescription("Undo").performClick()
+    composeTestRule.onNodeWithText("7+3").assertExists()
+    composeTestRule.onNodeWithContentDescription("Redo").performClick()
     composeTestRule.onNodeWithText("10").assertExists()
 
     composeTestRule.onNodeWithText("EMI").performClick()

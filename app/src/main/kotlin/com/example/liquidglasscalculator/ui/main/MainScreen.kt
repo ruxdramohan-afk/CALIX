@@ -103,6 +103,8 @@ import com.example.liquidglasscalculator.ui.components.AnimatedSettingsTuneIcon
 import com.example.liquidglasscalculator.ui.components.AppHaptics
 import com.example.liquidglasscalculator.ui.components.AppIcons
 import com.example.liquidglasscalculator.ui.components.ExpressiveKeyGlyph
+import com.example.liquidglasscalculator.ui.components.ShareCalculationSheet
+import com.example.liquidglasscalculator.ui.components.ShareableCalculation
 import com.example.liquidglasscalculator.ui.components.rememberAppHaptics
 import com.example.liquidglasscalculator.ui.components.supportsExpressiveKeyGlyph
 import com.example.liquidglasscalculator.ui.emi.EmiScreen
@@ -140,6 +142,7 @@ fun MainScreen(
   history: List<HistoryEntry>,
   onUpdatePreferences: (AppPreferences) -> Unit,
   onAddHistory: (HistoryEntry) -> Unit,
+  onToggleFavoriteHistory: (Long) -> Unit,
   onDeleteHistory: (Long) -> Unit,
   onClearHistory: () -> Unit,
   modifier: Modifier = Modifier
@@ -152,11 +155,12 @@ fun MainScreen(
 
   var showHistorySheet by remember { mutableStateOf(false) }
   var showSettingsSheet by remember { mutableStateOf(false) }
+  var shareTarget by remember { mutableStateOf<ShareableCalculation?>(null) }
   var toastMessage by remember { mutableStateOf<String?>(null) }
   var pendingRestore by remember { mutableStateOf<HistoryEntry?>(null) }
   var auroraBoost by remember { mutableStateOf(false) }
 
-  val isOverlayOpen = showHistorySheet || showSettingsSheet
+  val isOverlayOpen = showHistorySheet || showSettingsSheet || shareTarget != null
 
   // Smooth root background transition in drawBehind — 0 child recompositions!
   val animatedBg by animateColorAsState(
@@ -197,6 +201,7 @@ fun MainScreen(
     {
       currentHaptics.tap()
       showSettingsSheet = false
+      shareTarget = null
       showHistorySheet = true
     }
   }
@@ -204,6 +209,7 @@ fun MainScreen(
     {
       currentHaptics.tap()
       showHistorySheet = false
+      shareTarget = null
       showSettingsSheet = true
     }
   }
@@ -216,6 +222,13 @@ fun MainScreen(
     }
   }
   val onToast = remember { { msg: String -> toastMessage = msg } }
+  val onShareCalculation = remember {
+    { calc: ShareableCalculation ->
+      showHistorySheet = false
+      showSettingsSheet = false
+      shareTarget = calc
+    }
+  }
 
   // Low-resistance, responsive EMI <-> Calculator swipe fling behavior
   val pagerFlingBehavior = PagerDefaults.flingBehavior(
@@ -282,6 +295,7 @@ fun MainScreen(
             onUpdatePreferences = onUpdatePreferences,
             onAddHistory = onAddHistory,
             onOpenHistory = onOpenHistory,
+            onShareCalculation = onShareCalculation,
             onToggleAuroraBoost = onToggleAuroraBoost,
             onToast = onToast
           )
@@ -337,8 +351,21 @@ fun MainScreen(
           }
         }
       },
+      onToggleFavorite = onToggleFavoriteHistory,
+      onShareEntry = remember(preferences.angleUnit) {
+        { entry ->
+          onShareCalculation(
+            ShareableCalculation(
+              expression = entry.expression,
+              result = entry.result,
+              badge = preferences.angleUnit.name
+            )
+          )
+        }
+      },
       onDelete = onDeleteHistory,
       onClearAll = onClearHistory,
+      onToast = onToast,
       onDismiss = remember { { showHistorySheet = false } }
     )
 
@@ -348,6 +375,13 @@ fun MainScreen(
       haptics = haptics,
       onUpdatePreferences = onUpdatePreferences,
       onDismiss = remember { { showSettingsSheet = false } }
+    )
+
+    ShareCalculationSheet(
+      calculation = shareTarget,
+      haptics = haptics,
+      onToast = onToast,
+      onDismiss = remember { { shareTarget = null } }
     )
   }
 }
@@ -513,6 +547,12 @@ private fun HeaderCircleButton(
   }
 }
 
+private data class CalcSnapshot(
+  val expression: String,
+  val resultText: String,
+  val justEvaluated: Boolean
+)
+
 @Composable
 private fun CalculatorTab(
   preferences: AppPreferences,
@@ -522,6 +562,7 @@ private fun CalculatorTab(
   onUpdatePreferences: (AppPreferences) -> Unit,
   onAddHistory: (HistoryEntry) -> Unit,
   onOpenHistory: () -> Unit,
+  onShareCalculation: (ShareableCalculation) -> Unit,
   onToggleAuroraBoost: () -> Unit,
   onToast: (String) -> Unit
 ) {
@@ -535,10 +576,45 @@ private fun CalculatorTab(
   var showScientific by remember { mutableStateOf(false) }
   var isSecondSci by remember { mutableStateOf(false) }
 
+  var undoStack by remember { mutableStateOf<List<CalcSnapshot>>(emptyList()) }
+  var redoStack by remember { mutableStateOf<List<CalcSnapshot>>(emptyList()) }
+  var lastEvaluatedExpr by remember { mutableStateOf("") }
+
   val currentPrefs by rememberUpdatedState(preferences)
   val currentHaptics by rememberUpdatedState(haptics)
   val currentOnAddHistory by rememberUpdatedState(onAddHistory)
   val currentOnToast by rememberUpdatedState(onToast)
+  val currentOnShare by rememberUpdatedState(onShareCalculation)
+
+  fun mutateState(action: () -> Unit) {
+    val before = CalcSnapshot(expression, resultText, justEvaluated)
+    action()
+    val after = CalcSnapshot(expression, resultText, justEvaluated)
+    if (after != before) {
+      undoStack = (undoStack + before).takeLast(60)
+      redoStack = emptyList()
+    }
+  }
+
+  fun handleUndo() {
+    val prev = undoStack.lastOrNull() ?: return
+    val current = CalcSnapshot(expression, resultText, justEvaluated)
+    undoStack = undoStack.dropLast(1)
+    redoStack = (redoStack + current).takeLast(60)
+    expression = prev.expression
+    resultText = prev.resultText
+    justEvaluated = prev.justEvaluated
+  }
+
+  fun handleRedo() {
+    val next = redoStack.lastOrNull() ?: return
+    val current = CalcSnapshot(expression, resultText, justEvaluated)
+    redoStack = redoStack.dropLast(1)
+    undoStack = (undoStack + current).takeLast(60)
+    expression = next.expression
+    resultText = next.resultText
+    justEvaluated = next.justEvaluated
+  }
 
   // Dedicated Animatable read ONLY in layout/graphicsLayer so f(x) causes ZERO recompositions!
   val sciAnim = remember { Animatable(0f) }
@@ -552,27 +628,33 @@ private fun CalculatorTab(
   LaunchedEffect(pendingRestore) {
     if (pendingRestore != null) {
       val rawResult = pendingRestore.result.trim()
-      if (justEvaluated || expression.isBlank() || expression == "0") {
-        expression = rawResult
-      } else {
-        val lastChar = expression.trimEnd().lastOrNull()
-        val isAfterOperator = lastChar in listOf('+', '−', '×', '÷', '-', '*', '/', '^', '(')
-        val formattedInsert = if (rawResult.startsWith("-") && isAfterOperator) {
-          "($rawResult)"
+      mutateState {
+        if (justEvaluated || expression.isBlank() || expression == "0") {
+          expression = rawResult
         } else {
-          rawResult
+          val lastChar = expression.trimEnd().lastOrNull()
+          val isAfterOperator = lastChar in listOf('+', '−', '×', '÷', '-', '*', '/', '^', '(')
+          val formattedInsert = if (rawResult.startsWith("-") && isAfterOperator) {
+            "($rawResult)"
+          } else {
+            rawResult
+          }
+          expression += formattedInsert
         }
-        expression += formattedInsert
+        justEvaluated = false
+        resultText = expression.ifEmpty { "0" }
       }
-      justEvaluated = false
-      resultText = expression.ifEmpty { "0" }
       onConsumeRestore()
       currentOnToast("Inserted $rawResult")
     }
   }
 
-  val preview = remember(expression, preferences.angleUnit, justEvaluated) {
-    if (!justEvaluated) CalculatorEngine.evaluatePreview(expression, preferences.angleUnit) else null
+  val preview = remember(expression, preferences.angleUnit, preferences.livePreviewEnabled, justEvaluated) {
+    if (preferences.livePreviewEnabled && !justEvaluated) {
+      CalculatorEngine.evaluatePreview(expression, preferences.angleUnit)
+    } else {
+      null
+    }
   }
 
   fun currentNumericValue(): Double? {
@@ -581,71 +663,83 @@ private fun CalculatorTab(
   }
 
   fun appendToken(token: String, replaceAfterEquals: Boolean = false) {
-    if (justEvaluated) {
-      expression = if (replaceAfterEquals) token else expression + token
-      justEvaluated = false
-    } else {
-      expression = if (expression == "0" && token.length == 1 && token[0].isDigit()) {
-        token
+    mutateState {
+      if (justEvaluated) {
+        expression = if (replaceAfterEquals) token else expression + token
+        justEvaluated = false
       } else {
-        expression + token
+        expression = if (expression == "0" && token.length == 1 && token[0].isDigit()) {
+          token
+        } else {
+          expression + token
+        }
       }
+      resultText = expression.ifEmpty { "0" }
     }
-    resultText = expression.ifEmpty { "0" }
   }
 
   fun handleBackspace() {
-    if (justEvaluated) {
-      expression = ""
-      resultText = "0"
-      justEvaluated = false
-    } else if (expression.isNotEmpty()) {
-      val funcSuffixes = listOf("asin(", "acos(", "atan(", "sqrt(", "sin(", "cos(", "tan(", "abs(", "exp(", "log(", "ln(", "√(")
-      val matchedFunc = funcSuffixes.firstOrNull { expression.endsWith(it) }
-      expression = if (matchedFunc != null) {
-        expression.dropLast(matchedFunc.length)
-      } else {
-        expression.dropLast(1)
+    mutateState {
+      if (justEvaluated) {
+        expression = ""
+        resultText = "0"
+        justEvaluated = false
+      } else if (expression.isNotEmpty()) {
+        val funcSuffixes = listOf(
+          " mod ", "asin(", "acos(", "atan(", "sqrt(", "log₂(",
+          "sin(", "cos(", "tan(", "abs(", "exp(", "log(", "ln(", "√(", "∛("
+        )
+        val matchedFunc = funcSuffixes.firstOrNull { expression.endsWith(it) }
+        expression = if (matchedFunc != null) {
+          expression.dropLast(matchedFunc.length)
+        } else {
+          expression.dropLast(1)
+        }
+        resultText = if (expression.isEmpty()) "0" else expression
       }
-      resultText = if (expression.isEmpty()) "0" else expression
     }
   }
 
   // Stable key-press handler wrapped in rememberUpdatedState so buttons NEVER recompose on digit taps!
   val handleKeyAction: (String) -> Unit = { label ->
     when (label) {
-      "AC" -> {
+      "AC" -> mutateState {
         expression = ""
         resultText = "0"
         justEvaluated = false
+        lastEvaluatedExpr = ""
       }
       "⌫" -> handleBackspace()
       "=" -> {
         if (expression.isNotEmpty()) {
-          val evaluated = CalculatorEngine.evaluate(expression, currentPrefs.angleUnit)
-          if (evaluated != "Error" && evaluated != expression) {
-            currentOnAddHistory(
-              HistoryEntry(
-                id = System.nanoTime(),
-                expression = expression,
-                result = evaluated,
-                timestampMillis = System.currentTimeMillis()
+          mutateState {
+            val prevExpr = expression
+            val evaluated = CalculatorEngine.evaluate(prevExpr, currentPrefs.angleUnit)
+            if (evaluated != "Error" && evaluated != prevExpr) {
+              lastEvaluatedExpr = prevExpr
+              currentOnAddHistory(
+                HistoryEntry(
+                  id = System.nanoTime(),
+                  expression = prevExpr,
+                  result = evaluated,
+                  timestampMillis = System.currentTimeMillis()
+                )
               )
-            )
-          }
-          resultText = evaluated
-          expression = if (evaluated == "Error") "" else evaluated
-          justEvaluated = true
-          evalPulse++
-          when (evaluated) {
-            "42" -> currentOnToast("The answer to everything")
-            "777" -> currentOnToast("Lucky calix!")
-            "1337" -> currentOnToast("Elite math unlocked")
-            "314159" -> currentOnToast("Pi vibes")
+            }
+            resultText = evaluated
+            expression = if (evaluated == "Error") "" else evaluated
+            justEvaluated = true
+            evalPulse++
+            when (evaluated) {
+              "42" -> currentOnToast("The answer to everything")
+              "777" -> currentOnToast("Lucky calix!")
+              "1337" -> currentOnToast("Elite math unlocked")
+              "314159" -> currentOnToast("Pi vibes")
+            }
           }
         }
       }
-      "( )" -> {
+      "( )" -> mutateState {
         val paren = CalculatorEngine.smartParenthesis(if (justEvaluated) "" else expression)
         if (justEvaluated && paren == "(") {
           expression = "("
@@ -656,7 +750,7 @@ private fun CalculatorTab(
         }
         resultText = expression.ifEmpty { "0" }
       }
-      "%" -> {
+      "%" -> mutateState {
         if (expression.isNotEmpty()) {
           val last = expression.last()
           if (last.isDigit() || last == ')' || last == 'π' || last == 'e') {
@@ -666,7 +760,7 @@ private fun CalculatorTab(
           }
         }
       }
-      "+", "−", "×", "÷" -> {
+      "+", "−", "×", "÷" -> mutateState {
         justEvaluated = false
         if (expression.isEmpty()) {
           if (label == "−") {
@@ -683,12 +777,12 @@ private fun CalculatorTab(
           resultText = expression
         }
       }
-      "." -> {
+      "." -> mutateState {
         if (justEvaluated) {
           expression = "0."
           justEvaluated = false
         } else {
-          val lastSegment = expression.split('+', '−', '×', '÷', '(', '^').lastOrNull() ?: ""
+          val lastSegment = expression.split('+', '−', '×', '÷', '(', '^', ' ').lastOrNull() ?: ""
           if (!lastSegment.contains('.')) {
             expression += if (lastSegment.isEmpty()) "0." else "."
           }
@@ -703,28 +797,55 @@ private fun CalculatorTab(
       "tan⁻¹" -> appendToken("atan(", replaceAfterEquals = true)
       "ln" -> appendToken("ln(", replaceAfterEquals = true)
       "log" -> appendToken("log(", replaceAfterEquals = true)
-      "exp" -> appendToken("exp(", replaceAfterEquals = true)
-      "abs" -> appendToken("abs(", replaceAfterEquals = true)
+      "log₂" -> appendToken("log₂(", replaceAfterEquals = true)
+      "eˣ" -> appendToken("exp(", replaceAfterEquals = true)
+      "10ˣ" -> appendToken("10^", replaceAfterEquals = true)
+      "|x|" -> appendToken("abs(", replaceAfterEquals = true)
       "√" -> appendToken("√(", replaceAfterEquals = true)
-      "x²" -> {
+      "³√" -> appendToken("∛(", replaceAfterEquals = true)
+      "x²" -> mutateState {
         if (expression.isNotEmpty()) {
           justEvaluated = false
           expression += "^2"
           resultText = expression
         }
       }
-      "xʸ" -> {
+      "x³" -> mutateState {
+        if (expression.isNotEmpty()) {
+          justEvaluated = false
+          expression += "^3"
+          resultText = expression
+        }
+      }
+      "1/x" -> mutateState {
+        if (expression.isNotEmpty()) {
+          justEvaluated = false
+          expression += "^(-1)"
+          resultText = expression
+        }
+      }
+      "xʸ" -> mutateState {
         if (expression.isNotEmpty()) {
           justEvaluated = false
           expression += "^"
           resultText = expression
         }
       }
-      "x!" -> {
+      "x!" -> mutateState {
         if (expression.isNotEmpty()) {
           justEvaluated = false
           expression += "!"
           resultText = expression
+        }
+      }
+      "mod" -> mutateState {
+        if (expression.isNotEmpty() && !expression.endsWith(" mod ")) {
+          val last = expression.trimEnd().lastOrNull()
+          if (last != null && (last.isDigit() || last in listOf(')', 'π', 'e', '!', '%'))) {
+            justEvaluated = false
+            expression += " mod "
+            resultText = expression
+          }
         }
       }
       "π" -> appendToken("π", replaceAfterEquals = true)
@@ -780,10 +901,13 @@ private fun CalculatorTab(
   }
 
   val sciRow1 = remember(isSecondSci) {
-    if (isSecondSci) listOf("sin⁻¹", "cos⁻¹", "tan⁻¹", "exp", "abs")
+    if (isSecondSci) listOf("sin⁻¹", "cos⁻¹", "tan⁻¹", "eˣ", "10ˣ")
     else listOf("sin", "cos", "tan", "ln", "log")
   }
-  val sciRow2 = remember { listOf("√", "x²", "xʸ", "π", "e", "x!") }
+  val sciRow2 = remember(isSecondSci) {
+    if (isSecondSci) listOf("³√", "x³", "1/x", "|x|", "log₂", "mod")
+    else listOf("√", "x²", "xʸ", "π", "e", "x!")
+  }
 
   BoxWithConstraints(
     modifier = Modifier
@@ -807,6 +931,21 @@ private fun CalculatorTab(
         evalPulse = evalPulse,
         hasMemory = preferences.hasMemory,
         memoryFormatted = CalculatorEngine.formatNumber(preferences.memoryValue),
+        angleLabel = if (showScientific) preferences.angleUnit.name else null,
+        canUndo = undoStack.isNotEmpty(),
+        canRedo = redoStack.isNotEmpty(),
+        onUndo = {
+          if (undoStack.isNotEmpty()) {
+            currentHaptics.tap()
+            handleUndo()
+          }
+        },
+        onRedo = {
+          if (redoStack.isNotEmpty()) {
+            currentHaptics.tap()
+            handleRedo()
+          }
+        },
         onOpenHistory = onOpenHistory,
         onToggleAuroraBoost = onToggleAuroraBoost,
         onSpectrumPulse = remember {
@@ -830,13 +969,29 @@ private fun CalculatorTab(
             val sanitized = raw.filter { it.isDigit() || it in "+-*/.()×÷−^%πe" }
             if (sanitized.isNotEmpty()) {
               currentHaptics.operator()
-              expression = if (justEvaluated) sanitized else expression + sanitized
-              justEvaluated = false
-              resultText = expression
+              mutateState {
+                expression = if (justEvaluated) sanitized else expression + sanitized
+                justEvaluated = false
+                resultText = expression
+              }
               currentOnToast("Pasted")
             } else {
               currentOnToast("Nothing numeric to paste")
             }
+          }
+        },
+        onShare = remember {
+          {
+            currentHaptics.operator()
+            val shareExpr = if (justEvaluated && lastEvaluatedExpr.isNotBlank()) lastEvaluatedExpr else expression.ifBlank { resultText }
+            val shareRes = if (justEvaluated || preview == null) resultText else preview
+            currentOnShare(
+              ShareableCalculation(
+                expression = shareExpr,
+                result = shareRes,
+                badge = currentPrefs.angleUnit.name
+              )
+            )
           }
         },
         modifier = Modifier
@@ -870,9 +1025,11 @@ private fun CalculatorTab(
             if (preferences.hasMemory) {
               haptics.tap()
               val memText = CalculatorEngine.formatNumber(preferences.memoryValue)
-              expression = if (justEvaluated) memText else expression + memText
-              justEvaluated = false
-              resultText = expression
+              mutateState {
+                expression = if (justEvaluated) memText else expression + memText
+                justEvaluated = false
+                resultText = expression
+              }
             }
           }
         )
@@ -933,7 +1090,7 @@ private fun CalculatorTab(
         ) {
           UtilityChip(
             label = preferences.angleUnit.name,
-            active = false,
+            active = true,
             enabled = showScientific,
             onClick = {
               haptics.tap()
@@ -1192,11 +1349,17 @@ private fun GlassDisplayPanel(
   evalPulse: Int,
   hasMemory: Boolean,
   memoryFormatted: String,
+  angleLabel: String?,
+  canUndo: Boolean,
+  canRedo: Boolean,
+  onUndo: () -> Unit,
+  onRedo: () -> Unit,
   onOpenHistory: () -> Unit,
   onToggleAuroraBoost: () -> Unit,
   onSpectrumPulse: () -> Unit,
   onCopy: () -> Unit,
   onPaste: () -> Unit,
+  onShare: () -> Unit,
   modifier: Modifier = Modifier
 ) {
   val palette = LocalCalcPalette.current
@@ -1387,40 +1550,66 @@ private fun GlassDisplayPanel(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically
     ) {
-      AnimatedContent(
-        targetState = hasMemory,
-        transitionSpec = { fadeIn(AppMotion.quickFade()) togetherWith fadeOut(AppMotion.quickFade()) },
-        label = "memory_badge"
-      ) { mem ->
-        if (mem) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.weight(1f)
+      ) {
+        if (angleLabel != null) {
           Box(
             modifier = Modifier
               .clip(CircleShape)
               .background(palette.accentSoft)
-              .padding(horizontal = 10.dp, vertical = 4.dp)
+              .padding(horizontal = 8.dp, vertical = 3.dp)
           ) {
             Text(
-              text = "M  $memoryFormatted",
-              fontSize = 11.sp,
-              fontWeight = FontWeight.SemiBold,
-              color = palette.accent,
+              text = angleLabel,
+              fontSize = 10.sp,
+              fontWeight = FontWeight.Bold,
+              color = palette.accent
+            )
+          }
+        }
+        AnimatedContent(
+          targetState = hasMemory,
+          transitionSpec = { fadeIn(AppMotion.quickFade()) togetherWith fadeOut(AppMotion.quickFade()) },
+          label = "memory_badge"
+        ) { mem ->
+          if (mem) {
+            Box(
+              modifier = Modifier
+                .clip(CircleShape)
+                .background(palette.accentSoft)
+                .padding(horizontal = 9.dp, vertical = 4.dp)
+            ) {
+              Text(
+                text = "M  $memoryFormatted",
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
+          } else if (angleLabel == null) {
+            Text(
+              text = "Pull for history",
+              fontSize = 10.5.sp,
+              fontWeight = FontWeight.Medium,
+              color = palette.textMuted,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
           }
-        } else {
-          Text(
-            text = "Pull down for history",
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.Medium,
-            color = palette.textMuted
-          )
         }
       }
 
-      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        SmallDisplayIconBtn(icon = AppIcons.Copy, desc = "Copy result", onClick = onCopy)
-        SmallDisplayIconBtn(icon = AppIcons.Paste, desc = "Paste number", onClick = onPaste)
+      Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        SmallDisplayIconBtn(icon = AppIcons.Undo, desc = "Undo", enabled = canUndo, onClick = onUndo)
+        SmallDisplayIconBtn(icon = AppIcons.Redo, desc = "Redo", enabled = canRedo, onClick = onRedo)
+        SmallDisplayIconBtn(icon = AppIcons.Copy, desc = "Copy result", enabled = true, onClick = onCopy)
+        SmallDisplayIconBtn(icon = AppIcons.Paste, desc = "Paste number", enabled = true, onClick = onPaste)
+        SmallDisplayIconBtn(icon = AppIcons.Share, desc = "Share calculation", enabled = true, onClick = onShare)
       }
     }
 
@@ -1492,19 +1681,20 @@ private fun GlassDisplayPanel(
 private fun SmallDisplayIconBtn(
   icon: androidx.compose.ui.graphics.vector.ImageVector,
   desc: String,
+  enabled: Boolean = true,
   onClick: () -> Unit
 ) {
   val palette = LocalCalcPalette.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.86f else 1f,
+    targetValue = if (isPressed && enabled) 0.86f else 1f,
     animationSpec = AppMotion.tactileSpring(),
     label = "small_btn_scale"
   )
   Box(
     modifier = Modifier
-      .size(30.dp)
+      .size(28.dp)
       .graphicsLayer {
         scaleX = scale
         scaleY = scale
@@ -1515,6 +1705,7 @@ private fun SmallDisplayIconBtn(
       .clickable(
         interactionSource = interactionSource,
         indication = null,
+        enabled = enabled,
         onClick = onClick
       )
       .semantics { contentDescription = desc },
@@ -1523,8 +1714,8 @@ private fun SmallDisplayIconBtn(
     Icon(
       imageVector = icon,
       contentDescription = null,
-      tint = palette.textSecondary,
-      modifier = Modifier.size(15.dp)
+      tint = if (enabled) palette.textSecondary else palette.textMuted.copy(alpha = 0.42f),
+      modifier = Modifier.size(14.dp)
     )
   }
 }

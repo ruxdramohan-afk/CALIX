@@ -623,128 +623,126 @@ internal fun buildPalette(
     AppThemeStyle.DYNAMIC -> {
       if (dynamicScheme != null) {
         val primary = dynamicScheme.primary
-        val secondary = dynamicScheme.secondary
         val tertiary = dynamicScheme.tertiary
         if (isDark) {
-          val bg = dynamicScheme.surfaceContainerLowest
-          val panelTop = dynamicScheme.surfaceContainerHigh.copy(alpha = 0.84f)
-          val panelBot = dynamicScheme.surfaceContainer.copy(alpha = 0.74f)
-          val panelResolved = panelBot.compositeOver(bg)
-          val opBot = dynamicScheme.primaryContainer.copy(alpha = 0.90f)
-          val funcBot = dynamicScheme.secondaryContainer.copy(alpha = 0.90f)
+          // Authentic wallpaper-adapted Material You dark surfaces — zero orbs, zero heavy borders/shadows
+          val bg = dynamicScheme.surface
+          val panelFill = dynamicScheme.surfaceContainerHigh
+          val numFill = dynamicScheme.surfaceContainerHighest
+          val funcFill = dynamicScheme.secondaryContainer
           val acFill = dynamicScheme.tertiaryContainer
+          val opFill = dynamicScheme.primaryContainer
+          val eqFill = primary
           CalculatorPalette(
             isDark = true,
             style = style,
-            usesExpressiveIcons = false,
-            sheenAlpha = 0.06f,
+            usesExpressiveIcons = true,
+            sheenAlpha = 0f,
             background = bg,
-            showAmbientOrbs = true,
-            orbColors = listOf(primary.copy(alpha = 0.68f), tertiary.copy(alpha = 0.58f), secondary.copy(alpha = 0.50f)),
-            panelFillTop = panelTop,
-            panelFillBottom = panelBot,
-            panelBorderTop = primary.copy(alpha = 0.30f),
-            panelBorderBottom = secondary.copy(alpha = 0.16f),
-            panelBorderWidth = 0.8.dp,
-            numberKeyFillTop = dynamicScheme.surfaceContainerHigh.copy(alpha = 0.94f),
-            numberKeyFillBottom = dynamicScheme.surfaceContainer.copy(alpha = 0.88f),
-            functionKeyFillTop = dynamicScheme.secondaryContainer,
-            functionKeyFillBottom = funcBot,
+            showAmbientOrbs = false,
+            orbColors = emptyList(),
+            panelFillTop = panelFill,
+            panelFillBottom = panelFill,
+            panelBorderTop = Color.Transparent,
+            panelBorderBottom = Color.Transparent,
+            panelBorderWidth = 0.dp,
+            numberKeyFillTop = numFill,
+            numberKeyFillBottom = numFill,
+            functionKeyFillTop = funcFill,
+            functionKeyFillBottom = funcFill,
             acKeyFillTop = acFill,
             acKeyFillBottom = acFill,
-            operatorKeyFillTop = dynamicScheme.primaryContainer,
-            operatorKeyFillBottom = opBot,
-            equalsKeyFillTop = primary,
-            equalsKeyFillBottom = lerp(primary, Color.Black, 0.08f),
+            operatorKeyFillTop = opFill,
+            operatorKeyFillBottom = opFill,
+            equalsKeyFillTop = eqFill,
+            equalsKeyFillBottom = eqFill,
             keyBorderTop = Color.Transparent,
             keyBorderBottom = Color.Transparent,
             keyBorderWidth = 0.dp,
-            textPrimary = dynamicScheme.onSurface,
-            textSecondary = ensureInkContrast(dynamicScheme.onSurfaceVariant, panelResolved, darkMode = true, minRatio = 5.5f),
-            textMuted = ensureInkContrast(dynamicScheme.onSurfaceVariant, panelResolved, darkMode = true, minRatio = 4.5f),
-            textOperator = ensureInkContrast(dynamicScheme.onPrimaryContainer, opBot, darkMode = true, minRatio = 4.8f),
-            textFunction = ensureInkContrast(dynamicScheme.onSecondaryContainer, funcBot, darkMode = true, minRatio = 4.8f),
-            textOnAc = ensureInkContrast(dynamicScheme.onTertiaryContainer, acFill, darkMode = true, minRatio = 4.8f),
-            textOnEquals = ensureInkContrast(dynamicScheme.onPrimary, lerp(primary, Color.Black, 0.08f), darkMode = primary.luminance() < 0.25f, minRatio = 4.6f),
-            accent = ensureInkContrast(primary, panelResolved, darkMode = true, minRatio = 4.6f),
-            accentSecondary = ensureInkContrast(tertiary, panelResolved, darkMode = true, minRatio = 4.6f),
-            accentSoft = dynamicScheme.primaryContainer.copy(alpha = 0.62f),
+            textPrimary = ensureInkContrast(dynamicScheme.onSurface, panelFill, darkMode = true, minRatio = 7.0f),
+            textSecondary = ensureInkContrast(dynamicScheme.onSurfaceVariant, panelFill, darkMode = true, minRatio = 5.5f),
+            textMuted = ensureInkContrast(dynamicScheme.onSurfaceVariant, panelFill, darkMode = true, minRatio = 4.6f),
+            textOperator = ensureInkContrast(dynamicScheme.onPrimaryContainer, opFill, darkMode = true, minRatio = 5.0f),
+            textFunction = ensureInkContrast(dynamicScheme.onSecondaryContainer, funcFill, darkMode = true, minRatio = 5.0f),
+            textOnAc = ensureInkContrast(dynamicScheme.onTertiaryContainer, acFill, darkMode = true, minRatio = 5.0f),
+            textOnEquals = ensureInkContrast(dynamicScheme.onPrimary, eqFill, darkMode = eqFill.luminance() < 0.25f, minRatio = 4.8f),
+            accent = ensureInkContrast(primary, panelFill, darkMode = true, minRatio = 4.6f),
+            accentSecondary = ensureInkContrast(tertiary, panelFill, darkMode = true, minRatio = 4.6f),
+            accentSoft = opFill,
             sheetBackground = dynamicScheme.surfaceContainerLow,
             sheetSurface = dynamicScheme.surfaceContainerHigh,
-            pillTrack = dynamicScheme.surfaceContainerHighest.copy(alpha = 0.82f),
-            pillActive = dynamicScheme.primaryContainer,
-            pillTextActive = dynamicScheme.onPrimaryContainer,
-            pillTextInactive = dynamicScheme.onSurfaceVariant,
-            divider = dynamicScheme.outlineVariant.copy(alpha = 0.48f),
+            pillTrack = dynamicScheme.surfaceContainerHighest,
+            pillActive = opFill,
+            pillTextActive = ensureInkContrast(dynamicScheme.onPrimaryContainer, opFill, darkMode = true, minRatio = 5.0f),
+            pillTextInactive = ensureInkContrast(dynamicScheme.onSurfaceVariant, dynamicScheme.surfaceContainerHighest, darkMode = true, minRatio = 4.6f),
+            divider = dynamicScheme.outlineVariant.copy(alpha = 0.40f),
             danger = dynamicScheme.error,
-            keyCornerRadius = 32.dp,
-            panelCornerRadius = 30.dp
+            keyCornerRadius = 36.dp,
+            panelCornerRadius = 28.dp
           )
         } else {
-          // Ground light dynamic wallpaper scheme into calm, tinted, zero-glare frosted surfaces
-          val bg = lerp(dynamicScheme.surfaceDim, dynamicScheme.outlineVariant, 0.34f)
-          val panelTop = lerp(dynamicScheme.surfaceContainer, dynamicScheme.surfaceDim, 0.44f).copy(alpha = 0.92f)
-          val panelBot = lerp(dynamicScheme.surfaceContainerHigh, dynamicScheme.outlineVariant, 0.25f).copy(alpha = 0.88f)
-          val panelResolved = panelBot.compositeOver(bg)
-          val numTop = lerp(dynamicScheme.surfaceContainerLow, dynamicScheme.surfaceDim, 0.32f).copy(alpha = 0.95f)
-          val numBot = lerp(dynamicScheme.surfaceContainerHigh, dynamicScheme.surfaceDim, 0.40f).copy(alpha = 0.90f)
-          val funcTop = lerp(dynamicScheme.secondaryContainer, dynamicScheme.surfaceDim, 0.24f)
-          val funcBot = lerp(dynamicScheme.secondaryContainer, dynamicScheme.outlineVariant, 0.24f)
-          val acFill = lerp(dynamicScheme.tertiaryContainer, dynamicScheme.surfaceDim, 0.20f)
-          val opTop = lerp(dynamicScheme.primaryContainer, dynamicScheme.surfaceDim, 0.16f)
-          val opBot = lerp(dynamicScheme.primaryContainer, dynamicScheme.outlineVariant, 0.22f)
-          val eqTop = if (primary.luminance() > 0.38f) lerp(primary, Color(0xFF0A1220), 0.24f) else primary
-          val eqBot = lerp(eqTop, Color(0xFF0A1220), 0.10f)
+          // Wallpaper-adapted Material You light surfaces — calm anti-glare daylight balance, zero shadows/orbs
+          val bg = lerp(dynamicScheme.surfaceDim, dynamicScheme.outlineVariant, 0.32f)
+          val rawPanel = lerp(dynamicScheme.surfaceContainerHigh, dynamicScheme.surfaceDim, 0.42f)
+          val panelFill = if (rawPanel.luminance() > 0.75f) lerp(rawPanel, dynamicScheme.outlineVariant, 0.22f) else rawPanel
+          val rawNum = lerp(dynamicScheme.surfaceContainer, dynamicScheme.surfaceDim, 0.38f)
+          val numFill = if (rawNum.luminance() > 0.77f) lerp(rawNum, dynamicScheme.outlineVariant, 0.18f) else rawNum
+          val funcFill = lerp(dynamicScheme.secondaryContainer, dynamicScheme.surfaceDim, 0.18f)
+          val acFill = lerp(dynamicScheme.tertiaryContainer, dynamicScheme.surfaceDim, 0.16f)
+          val opFill = lerp(dynamicScheme.primaryContainer, dynamicScheme.surfaceDim, 0.14f)
+          val eqFill = if (primary.luminance() > 0.38f) lerp(primary, Color(0xFF0A1220), 0.22f) else primary
+          val pillTrack = lerp(dynamicScheme.surfaceContainerHighest, dynamicScheme.outlineVariant, 0.28f)
+          val pillActive = lerp(dynamicScheme.surfaceContainerLow, dynamicScheme.primaryContainer, 0.34f)
           CalculatorPalette(
             isDark = false,
             style = style,
-            usesExpressiveIcons = false,
-            sheenAlpha = 0.04f,
+            usesExpressiveIcons = true,
+            sheenAlpha = 0f,
             background = bg,
-            showAmbientOrbs = true,
-            orbColors = listOf(primary.copy(alpha = 0.48f), tertiary.copy(alpha = 0.45f), secondary.copy(alpha = 0.40f)),
-            panelFillTop = panelTop,
-            panelFillBottom = panelBot,
-            panelBorderTop = Color.White.copy(alpha = 0.50f),
-            panelBorderBottom = primary.copy(alpha = 0.18f),
-            panelBorderWidth = 0.8.dp,
-            numberKeyFillTop = numTop,
-            numberKeyFillBottom = numBot,
-            functionKeyFillTop = funcTop,
-            functionKeyFillBottom = funcBot,
+            showAmbientOrbs = false,
+            orbColors = emptyList(),
+            panelFillTop = panelFill,
+            panelFillBottom = panelFill,
+            panelBorderTop = Color.Transparent,
+            panelBorderBottom = Color.Transparent,
+            panelBorderWidth = 0.dp,
+            numberKeyFillTop = numFill,
+            numberKeyFillBottom = numFill,
+            functionKeyFillTop = funcFill,
+            functionKeyFillBottom = funcFill,
             acKeyFillTop = acFill,
             acKeyFillBottom = acFill,
-            operatorKeyFillTop = opTop,
-            operatorKeyFillBottom = opBot,
-            equalsKeyFillTop = eqTop,
-            equalsKeyFillBottom = eqBot,
+            operatorKeyFillTop = opFill,
+            operatorKeyFillBottom = opFill,
+            equalsKeyFillTop = eqFill,
+            equalsKeyFillBottom = eqFill,
             keyBorderTop = Color.Transparent,
             keyBorderBottom = Color.Transparent,
             keyBorderWidth = 0.dp,
-            textPrimary = ensureInkContrast(dynamicScheme.onSurface, panelResolved, darkMode = false, minRatio = 7.0f),
-            textSecondary = ensureInkContrast(dynamicScheme.onSurfaceVariant, panelResolved, darkMode = false, minRatio = 5.5f),
-            textMuted = ensureInkContrast(dynamicScheme.onSurfaceVariant, panelResolved, darkMode = false, minRatio = 4.5f),
-            textOperator = ensureInkContrast(dynamicScheme.onPrimaryContainer, opBot, darkMode = false, minRatio = 4.8f),
-            textFunction = ensureInkContrast(dynamicScheme.onSecondaryContainer, funcBot, darkMode = false, minRatio = 4.8f),
-            textOnAc = ensureInkContrast(dynamicScheme.onTertiaryContainer, acFill, darkMode = false, minRatio = 4.8f),
-            textOnEquals = eqBot.contrastContent(),
-            accent = ensureInkContrast(primary, panelResolved, darkMode = false, minRatio = 4.6f),
-            accentSecondary = ensureInkContrast(tertiary, panelResolved, darkMode = false, minRatio = 4.6f),
-            accentSoft = lerp(panelResolved, dynamicScheme.primaryContainer, 0.55f),
-            sheetBackground = lerp(dynamicScheme.surfaceContainer, dynamicScheme.surfaceDim, 0.36f),
-            sheetSurface = lerp(dynamicScheme.surfaceContainerLow, dynamicScheme.surfaceDim, 0.24f),
-            pillTrack = lerp(dynamicScheme.surfaceContainerHighest, dynamicScheme.outlineVariant, 0.34f),
-            pillActive = lerp(dynamicScheme.surfaceContainerLow, dynamicScheme.primaryContainer, 0.32f),
-            pillTextActive = ensureInkContrast(dynamicScheme.onSurface, dynamicScheme.surfaceContainer, darkMode = false, minRatio = 7.0f),
-            pillTextInactive = ensureInkContrast(dynamicScheme.onSurfaceVariant, dynamicScheme.surfaceContainerHighest, darkMode = false, minRatio = 4.6f),
-            divider = dynamicScheme.outline.copy(alpha = 0.30f),
+            textPrimary = ensureInkContrast(dynamicScheme.onSurface, panelFill, darkMode = false, minRatio = 7.0f),
+            textSecondary = ensureInkContrast(dynamicScheme.onSurfaceVariant, panelFill, darkMode = false, minRatio = 5.5f),
+            textMuted = ensureInkContrast(dynamicScheme.onSurfaceVariant, panelFill, darkMode = false, minRatio = 4.6f),
+            textOperator = ensureInkContrast(dynamicScheme.onPrimaryContainer, opFill, darkMode = false, minRatio = 5.0f),
+            textFunction = ensureInkContrast(dynamicScheme.onSecondaryContainer, funcFill, darkMode = false, minRatio = 5.0f),
+            textOnAc = ensureInkContrast(dynamicScheme.onTertiaryContainer, acFill, darkMode = false, minRatio = 5.0f),
+            textOnEquals = eqFill.contrastContent(),
+            accent = ensureInkContrast(primary, panelFill, darkMode = false, minRatio = 4.6f),
+            accentSecondary = ensureInkContrast(tertiary, panelFill, darkMode = false, minRatio = 4.6f),
+            accentSoft = opFill,
+            sheetBackground = lerp(dynamicScheme.surfaceContainer, dynamicScheme.surfaceDim, 0.30f),
+            sheetSurface = numFill,
+            pillTrack = pillTrack,
+            pillActive = pillActive,
+            pillTextActive = ensureInkContrast(dynamicScheme.onSurface, pillActive, darkMode = false, minRatio = 6.0f),
+            pillTextInactive = ensureInkContrast(dynamicScheme.onSurfaceVariant, pillTrack, darkMode = false, minRatio = 4.6f),
+            divider = dynamicScheme.outline.copy(alpha = 0.24f),
             danger = dynamicScheme.error,
-            keyCornerRadius = 32.dp,
-            panelCornerRadius = 30.dp
+            keyCornerRadius = 36.dp,
+            panelCornerRadius = 28.dp
           )
         }
       } else {
-        buildPalette(AppThemeStyle.LIQUID_GLASS, isDark, accentPreset, null)
+        buildPalette(AppThemeStyle.MATERIAL_YOU, isDark, accentPreset, null)
       }
     }
   }

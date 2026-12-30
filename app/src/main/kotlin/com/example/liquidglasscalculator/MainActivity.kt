@@ -63,6 +63,15 @@ class MainActivity : ComponentActivity() {
               store.saveHistory(updated)
             }
           },
+          onToggleFavoriteHistory = remember(store) {
+            { id ->
+              val updated = history.map { item ->
+                if (item.id == id) item.copy(isFavorite = !item.isFavorite) else item
+              }
+              history = updated
+              store.saveHistory(updated)
+            }
+          },
           onDeleteHistory = remember(store) {
             { id ->
               val updated = history.filterNot { it.id == id }

@@ -86,8 +86,10 @@ class ThemeContrastTest {
           val resolvedPillTrack = p.pillTrack.compositeOver(p.background)
           val resolvedPillActive = p.pillActive.compositeOver(resolvedPillTrack)
 
-          if (style == AppThemeStyle.MATERIAL_YOU) {
-            assertTrue("$tag Material must be shadow/border-free", p.keyBorderWidth.value == 0f && p.panelBorderWidth.value == 0f && p.sheenAlpha == 0f)
+          if (style == AppThemeStyle.MATERIAL_YOU || style == AppThemeStyle.DYNAMIC) {
+            assertTrue("$tag must be shadow/border-free", p.keyBorderWidth.value == 0f && p.panelBorderWidth.value == 0f && p.sheenAlpha == 0f)
+            assertTrue("$tag must disable ambient orbs", !p.showAmbientOrbs)
+            assertTrue("$tag must use expressive icons", p.usesExpressiveIcons)
           }
 
           if (!isDark) {

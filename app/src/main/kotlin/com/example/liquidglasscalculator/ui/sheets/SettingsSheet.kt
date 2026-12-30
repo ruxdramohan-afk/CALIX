@@ -190,6 +190,51 @@ fun SettingsSheet(
         )
       }
 
+      // Live Expression Preview Toggle
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clip(RoundedCornerShape(20.dp))
+          .background(palette.sheetSurface)
+          .border(1.dp, palette.divider, RoundedCornerShape(20.dp))
+          .clickable {
+            haptics.tap()
+            val next = !preferences.livePreviewEnabled
+            onUpdatePreferences(preferences.copy(livePreviewEnabled = next))
+          }
+          .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+      ) {
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = "Live Expression Preview",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = palette.textPrimary
+          )
+          Text(
+            text = "Show calculated answer while typing",
+            fontSize = 12.sp,
+            color = palette.textMuted
+          )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Switch(
+          checked = preferences.livePreviewEnabled,
+          onCheckedChange = { enabled ->
+            haptics.tap()
+            onUpdatePreferences(preferences.copy(livePreviewEnabled = enabled))
+          },
+          colors = SwitchDefaults.colors(
+            checkedThumbColor = palette.textOnEquals,
+            checkedTrackColor = palette.accent,
+            uncheckedTrackColor = palette.pillTrack,
+            uncheckedThumbColor = palette.textSecondary
+          )
+        )
+      }
+
       // Angle Unit
       SectionLabel("Scientific Angle Unit")
       SegmentedOptionRow(
@@ -244,7 +289,7 @@ fun SettingsSheet(
               color = palette.textPrimary
             )
             Text(
-              text = "Version 2.0.2 • Precision Calculator & EMI",
+              text = "Version 2.1.0 • Precision Calculator & EMI Pro",
               fontSize = 12.sp,
               color = palette.textMuted
             )
@@ -273,10 +318,10 @@ fun SettingsSheet(
               color = palette.textPrimary
             )
             Text(
-              text = "• Swipe left/right anywhere to switch Calculator & EMI\n" +
-                "• Pull down on the display or keypad to open History\n" +
-                "• Pull up on the display to toggle Aurora Boost\n" +
-                "• Material, Mono & Pastel feature animated Expressive icons",
+              text = "• Swipe left/right anywhere to switch Calculator & EMI Pro\n" +
+                "• Pull down on display or keypad to search & star Smart History\n" +
+                "• Use Undo / Redo & Share Image cards right from the display\n" +
+                "• Material, Dynamic, Mono & Pastel feature animated M3 icons",
               fontSize = 11.5.sp,
               lineHeight = 17.sp,
               color = palette.textSecondary

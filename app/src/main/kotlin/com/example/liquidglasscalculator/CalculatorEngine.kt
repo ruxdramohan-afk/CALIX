@@ -7,14 +7,19 @@ import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.atan
+import kotlin.math.cbrt
 import kotlin.math.cos
+import kotlin.math.cosh
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.log10
+import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sinh
 import kotlin.math.sqrt
 import kotlin.math.tan
+import kotlin.math.tanh
 
 enum class AngleUnit {
   DEG,
@@ -42,7 +47,7 @@ object CalculatorEngine {
     val trimmed = expression.trim()
     if (trimmed.isEmpty()) return null
     val last = trimmed.last()
-    if (last in listOf('+', '−', '×', '÷', '-', '*', '/', '^', '(', '.')) {
+    if (last in listOf('+', '−', '×', '÷', '-', '*', '/', '^', '(', '.', 'd')) {
       return null
     }
     // Skip preview if it's just a single plain number
@@ -110,11 +115,12 @@ object CalculatorEngine {
       .replace('×', '*')
       .replace('÷', '/')
       .replace('−', '-')
+      .replace("∛(", "cbrt(")
+      .replace("log₂(", "log2(")
+      .replace("mod", "%M%") // internal infix marker for modulo so '%' percentage stays untouched
       .replace(" ", "")
       .replace(",", "")
 
-    // Strip dangling binary operator at the end? Only keep strict for parse,
-    // but auto-close unclosed parentheses for great UX.
     val open = s.count { it == '(' }
     val close = s.count { it == ')' }
     if (open > close) {
@@ -139,6 +145,9 @@ object CalculatorEngine {
 
     private fun peek(): Char? = if (pos < input.length) input[pos] else null
 
+    private fun peekAt(offset: Int): Char? =
+      if (pos + offset < input.length) input[pos + offset] else null
+
     private fun consume(): Char = input[pos++]
 
     private fun match(c: Char): Boolean {
@@ -149,10 +158,9 @@ object CalculatorEngine {
       return false
     }
 
-    // Standard calculator percentage semantics:
-    // 200+10% -> 200 + (200 * 0.10) = 220
-    // 200-10% -> 200 - (200 * 0.10) = 180
-    // 200*10% -> 200 * 0.10 = 20
+    private fun isModMarkerNext(): Boolean =
+      peek() == '%' && peekAt(1) == 'M' && peekAt(2) == '%'
+
     private fun parseAddSub(): Double {
       var left = parseMulDiv()
       while (true) {
@@ -178,8 +186,8 @@ object CalculatorEngine {
     private fun parseMulDivWithPercentFlag(): Pair<Double, Boolean> {
       val startPos = pos
       val value = parseUnaryPowerPostfix()
-      // Check if this term is a standalone percentage like `10%`
       val endedWithPercent = pos > startPos && input.getOrNull(pos - 1) == '%' &&
+        !isModMarkerNext() &&
         peek() !in listOf('*', '/', '^', '(', 'π', 'e', '√') &&
         !(peek()?.isLetter() == true)
       if (endedWithPercent && (peek() == '+' || peek() == '-' || peek() == ')' || peek() == null)) {
@@ -189,6 +197,12 @@ object CalculatorEngine {
       while (true) {
         val op = peek()
         when {
+          isModMarkerNext() -> {
+            pos += 3
+            val right = parseUnaryPowerPostfix()
+            if (right == 0.0) throw ArithmeticException("Modulo by zero")
+            left %= right
+          }
           op == '*' -> {
             consume()
             left *= parseUnaryPowerPostfix()
@@ -242,6 +256,7 @@ object CalculatorEngine {
     private fun parsePostfix(): Double {
       var value = parsePrimary()
       while (true) {
+        if (isModMarkerNext()) break
         when (peek()) {
           '%' -> {
             consume()
@@ -313,7 +328,7 @@ object CalculatorEngine {
 
     private fun parseIdentifier(): Double {
       val start = pos
-      while (pos < input.length && input[pos].isLetter()) {
+      while (pos < input.length && (input[pos].isLetter() || (pos > start && input[pos].isDigit()))) {
         pos++
       }
       val name = input.substring(start, pos).lowercase()
@@ -345,6 +360,9 @@ object CalculatorEngine {
           fromRadians(acos(arg))
         }
         "atan" -> fromRadians(atan(arg))
+        "sinh" -> cleanTrig(sinh(arg))
+        "cosh" -> cleanTrig(cosh(arg))
+        "tanh" -> cleanTrig(tanh(arg))
         "ln" -> {
           if (arg <= 0.0) throw ArithmeticException("Domain error")
           ln(arg)
@@ -353,10 +371,15 @@ object CalculatorEngine {
           if (arg <= 0.0) throw ArithmeticException("Domain error")
           log10(arg)
         }
+        "log2" -> {
+          if (arg <= 0.0) throw ArithmeticException("Domain error")
+          log2(arg)
+        }
         "sqrt" -> {
           if (arg < 0.0) throw ArithmeticException("Domain error")
           sqrt(arg)
         }
+        "cbrt" -> cbrt(arg)
         "abs" -> abs(arg)
         "exp" -> exp(arg)
         else -> throw IllegalArgumentException("Unknown function: $name")

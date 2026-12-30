@@ -298,4 +298,174 @@ object AppIcons {
       }
     }.build()
   }
+
+  val Search: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "Search",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f
+    ).apply {
+      path(
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 2f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round
+      ) {
+        moveTo(11f, 4f)
+        arcToRelative(7f, 7f, 0f, true, true, -0.01f, 0f)
+        moveTo(20f, 20f)
+        lineTo(16f, 16f)
+      }
+    }.build()
+  }
+
+  val StarFilled: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "StarFilled",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f
+    ).apply {
+      path(
+        fill = SolidColor(Color.Black),
+        stroke = null
+      ) {
+        moveTo(12f, 2.6f)
+        lineTo(14.9f, 8.5f)
+        lineTo(21.4f, 9.4f)
+        lineTo(16.7f, 14f)
+        lineTo(17.8f, 20.5f)
+        lineTo(12f, 17.4f)
+        lineTo(6.2f, 20.5f)
+        lineTo(7.3f, 14f)
+        lineTo(2.6f, 9.4f)
+        lineTo(9.1f, 8.5f)
+        close()
+      }
+    }.build()
+  }
+
+  val StarOutline: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "StarOutline",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f
+    ).apply {
+      path(
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 1.85f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round
+      ) {
+        moveTo(12f, 2.8f)
+        lineTo(14.8f, 8.6f)
+        lineTo(21.2f, 9.5f)
+        lineTo(16.6f, 14f)
+        lineTo(17.7f, 20.3f)
+        lineTo(12f, 17.3f)
+        lineTo(6.3f, 20.3f)
+        lineTo(7.4f, 14f)
+        lineTo(2.8f, 9.5f)
+        lineTo(9.2f, 8.6f)
+        close()
+      }
+    }.build()
+  }
+
+  val Undo: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "Undo",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f
+    ).apply {
+      path(
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 2f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round
+      ) {
+        moveTo(9f, 14f)
+        lineTo(4f, 9f)
+        lineTo(9f, 4f)
+        moveTo(4f, 9f)
+        lineTo(14.5f, 9f)
+        arcToRelative(5.5f, 5.5f, 0f, true, true, 0f, 11f)
+        lineTo(11f, 20f)
+      }
+    }.build()
+  }
+
+  val Redo: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "Redo",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f
+    ).apply {
+      path(
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 2f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round
+      ) {
+        moveTo(15f, 14f)
+        lineTo(20f, 9f)
+        lineTo(15f, 4f)
+        moveTo(20f, 9f)
+        lineTo(9.5f, 9f)
+        arcToRelative(5.5f, 5.5f, 0f, true, false, 0f, 11f)
+        lineTo(13f, 20f)
+      }
+    }.build()
+  }
+
+  val ImageCard: ImageVector by lazy {
+    ImageVector.Builder(
+      name = "ImageCard",
+      defaultWidth = 24.dp,
+      defaultHeight = 24.dp,
+      viewportWidth = 24f,
+      viewportHeight = 24f
+    ).apply {
+      path(
+        fill = null,
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 1.9f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round
+      ) {
+        moveTo(4f, 5f)
+        lineTo(20f, 5f)
+        arcToRelative(2f, 2f, 0f, false, true, 2f, 2f)
+        lineTo(22f, 17f)
+        arcToRelative(2f, 2f, 0f, false, true, -2f, 2f)
+        lineTo(4f, 19f)
+        arcToRelative(2f, 2f, 0f, false, true, -2f, -2f)
+        lineTo(2f, 7f)
+        arcToRelative(2f, 2f, 0f, false, true, 2f, -2f)
+        close()
+        moveTo(3.5f, 17f)
+        lineTo(9f, 11.5f)
+        lineTo(13f, 15.5f)
+        lineTo(16f, 12.5f)
+        lineTo(20.5f, 17f)
+        moveTo(15.5f, 9f)
+        moveToRelative(-1.2f, 0f)
+        arcToRelative(1.2f, 1.2f, 0f, true, true, 2.4f, 0f)
+        arcToRelative(1.2f, 1.2f, 0f, true, true, -2.4f, 0f)
+      }
+    }.build()
+  }
 }

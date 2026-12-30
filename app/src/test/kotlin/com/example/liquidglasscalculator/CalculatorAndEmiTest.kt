@@ -1,6 +1,11 @@
 package com.example.liquidglasscalculator
 
+import com.example.liquidglasscalculator.data.HistoryEntry
+import com.example.liquidglasscalculator.ui.components.ShareableCalculation
+import com.example.liquidglasscalculator.ui.components.formatCalculationShareText
+import com.example.liquidglasscalculator.ui.sheets.filterHistoryEntries
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,7 +83,67 @@ class CalculatorAndEmiTest {
     assertEquals(120_000.0, zeroRate.totalRepayment, 0.01)
 
     val invalid = EmiCalculator.calculate(0.0, 10.0, 12)
-    assertEquals(false, invalid.isValid)
+    assertFalse(invalid.isValid)
     assertEquals(0.0, invalid.monthlyEmi, 0.0)
+  }
+
+  @Test
+  fun extendedScientificOperations() {
+    assertEquals("-3", CalculatorEngine.evaluate("∛(-27)"))
+    assertEquals("3", CalculatorEngine.evaluate("log₂(8)"))
+    assertEquals("2", CalculatorEngine.evaluate("17 mod 5"))
+    assertEquals("0", CalculatorEngine.evaluate("sinh(0)"))
+    assertEquals("1", CalculatorEngine.evaluate("cosh(0)"))
+    assertEquals("0", CalculatorEngine.evaluate("tanh(0)"))
+    assertEquals("100", CalculatorEngine.evaluate("10^2"))
+    assertEquals("1", CalculatorEngine.evaluate("e^(0)"))
+  }
+
+  @Test
+  fun emiMonthlyScheduleAndPrepaymentSavings() {
+    val withMonthly = EmiCalculator.calculate(
+      principal = 120_000.0,
+      annualRatePercent = 0.0,
+      tenureMonths = 12,
+      includeYearlyBreakdown = false,
+      includeMonthlyBreakdown = true
+    )
+    assertTrue(withMonthly.isValid)
+    assertEquals(12, withMonthly.monthlyBreakdown.size)
+    assertEquals(10_000.0, withMonthly.monthlyBreakdown.first().principalPaid, 0.01)
+    assertEquals(0.0, withMonthly.monthlyBreakdown.last().endingBalance, 0.01)
+
+    val prepay = EmiCalculator.calculatePrepayment(
+      principal = 1_000_000.0,
+      annualRatePercent = 8.5,
+      tenureMonths = 60,
+      extraMonthlyPayment = 5_000.0,
+      lumpSumAmount = 100_000.0,
+      lumpSumAtMonth = 1
+    )
+    assertTrue(prepay.isValid)
+    assertTrue(prepay.monthsSaved > 0)
+    assertTrue(prepay.interestSaved > 0.0)
+    assertTrue(prepay.newMonths < 60)
+    assertTrue(prepay.newTotalInterest < prepay.originalTotalInterest)
+  }
+
+  @Test
+  fun smartHistoryFilterAndShareFormatting() {
+    val entries = listOf(
+      HistoryEntry(id = 1L, expression = "12×5", result = "60", timestampMillis = 1000L, isFavorite = true),
+      HistoryEntry(id = 2L, expression = "sin(30)", result = "0.5", timestampMillis = 2000L, isFavorite = false),
+      HistoryEntry(id = 3L, expression = "100+60", result = "160", timestampMillis = 3000L, isFavorite = false)
+    )
+    assertEquals(3, filterHistoryEntries(entries, "", favoritesOnly = false).size)
+    assertEquals(1, filterHistoryEntries(entries, "", favoritesOnly = true).size)
+    assertEquals(2, filterHistoryEntries(entries, "60", favoritesOnly = false).size)
+    assertEquals(1, filterHistoryEntries(entries, "sin", favoritesOnly = false).size)
+    assertEquals(0, filterHistoryEntries(entries, "sin", favoritesOnly = true).size)
+
+    val text = formatCalculationShareText(ShareableCalculation(expression = "250+750", result = "1000"))
+    assertTrue(text.contains("250+750"))
+    assertTrue(text.contains("= 1000"))
+    assertTrue(text.contains("CALIX"))
   }
 }

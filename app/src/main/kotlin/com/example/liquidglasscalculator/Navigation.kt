@@ -12,6 +12,7 @@ fun MainNavigation(
   onUpdatePreferences: (AppPreferences) -> Unit = {},
   onAddHistory: (HistoryEntry) -> Unit = {},
   onDeleteHistory: (Long) -> Unit = {},
+  onToggleFavoriteHistory: (Long) -> Unit = {},
   onClearHistory: () -> Unit = {}
 ) {
   MainScreen(
@@ -20,6 +21,7 @@ fun MainNavigation(
     onUpdatePreferences = onUpdatePreferences,
     onAddHistory = onAddHistory,
     onDeleteHistory = onDeleteHistory,
+    onToggleFavoriteHistory = onToggleFavoriteHistory,
     onClearHistory = onClearHistory
   )
 }
