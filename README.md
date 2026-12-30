@@ -1,19 +1,32 @@
-# PrismCalc
+# CALIX
 
-A Material 3 Expressive, liquid-glass Android calculator & EMI planning app built with Kotlin and Jetpack Compose.
+**CALIX** is a precision Android calculator & interactive EMI planning app crafted with Liquid Glass surfaces, Material 3 Expressive motion, and zero-delay tactile feedback.
 
-## Features
+## Highlights
 
-- **Liquid Glass & 6 Themes**: *Liquid Glass*, *AMOLED Black*, *Material You*, *Pastel*, *Minimal*, and *Dynamic* (Android 12+ wallpaper colors) — all with Dark, Light, and System modes plus 7 accent color presets.
-- **One-Handed Ergonomics**: Flexible display area on top keeps keypad, memory, and scientific controls comfortably in the lower thumb zone. Swipe left/right on the display to delete, and swipe or tap to switch between Calculator and EMI tabs.
-- **Material Expressive Physics & Haptics**: Spring-based button scale and corner-radius morphing on press, paired with tiered vibration feedback (with a toggle in Settings).
-- **Scientific Mode**: Collapsible `f(x)` keypad with `2nd` toggle (`sin`, `cos`, `tan`, `sin⁻¹`, `cos⁻¹`, `tan⁻¹`, `ln`, `log`, `exp`, `abs`, `√`, `x²`, `xʸ`, `π`, `e`, `x!`), smart parentheses, contextual percentage, and `DEG`/`RAD` switch.
-- **Memory & History**: Persistent `MC`, `MR`, `M+`, `M−` memory register, copy/paste actions, and calculation history with tap-to-restore and swipe-to-delete.
-- **Interactive EMI Calculator**: Standard reducing-balance formula with 0% interest support, interactive Principal vs. Interest donut chart, live sliders, preset chips, Years/Months auto-conversion, collapsible yearly amortization schedule, Reset, Copy, and Share.
+- **Monochrome Geometric Identity**: Minimal monochrome CALIX emblem, custom adaptive & Android 13+ themed icons, and an Android 12+ monochrome splash screen.
+- **6 Expressive Themes**:
+  - **Liquid Glass**: Translucent frosted glass panels over GPU-cached ambient orbs.
+  - **AMOLED Black**: Pure `#000000` high-contrast dark mode.
+  - **Material**: Sculptural Material 3 tonal hierarchy with animated Expressive key & header icons.
+  - **Pastel**: Soft dreamy palette with animated Expressive icons.
+  - **Mono**: Strictly monochromatic architectural theme with animated Expressive icons.
+  - **Dynamic**: Android 12+ wallpaper-derived dynamic color palette & ambient orbs.
+- **Material 3 Expressive Animated Icons**: Geometric Canvas-drawn icons on `Material`, `Mono`, and `Pastel` themes that react with zero-recomposition spring motion on touch-down, plus animated header controls.
+- **Engineered for 60 / 90 / 120Hz Fluidity**:
+  - Frame-0 `ACTION_DOWN` touch illumination & independent native haptic feedback (`View.performHapticFeedback`).
+  - Pre-composed `f(x)` scientific panel driven strictly in `layout` / `graphicsLayer` with constant main-key dimensions.
+  - In-window spring-animated History & Settings sheets (`ExpressiveOverlaySheet`) eliminating `Dialog` window startup lag.
+  - Single-pass pre-baked `ImageBitmap` ambient orbs paused during overlays.
+- **Scientific, Memory & Smart History**:
+  - `f(x)` scientific keypad (`sin`, `cos`, `tan`, inverse trig, `ln`, `log`, `exp`, `abs`, `√`, `x²`, `xʸ`, `π`, `e`, `x!`, `DEG`/`RAD`), smart parentheses, contextual `%`, persistent `MC`/`MR`/`M+`/`M−`.
+  - Pull down anywhere on the display **or number pad** for History, tap an entry to insert only its numeric result into your active expression, or swipe to delete.
+- **Interactive EMI Calculator**:
+  - Reducing-balance formula with 0% interest support, interactive Principal vs. Interest donut chart, live sliders, `Years`/`Months` auto-conversion, collapsible yearly amortization, Reset, Copy, and Share.
 
 ## Download APK
 
-Grab the latest installable debug APK from the [Releases](../../releases) page.
+Grab the signed release APK from [releases/Calix-release.apk](releases/Calix-release.apk) or the [Releases](../../releases) page.
 
 ## Build from Source
 
@@ -21,4 +34,10 @@ Grab the latest installable debug APK from the [Releases](../../releases) page.
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Output APK: `app/build/outputs/apk/debug/app-debug.apk`
+For a signed, R8-minified release APK, provide signing credentials via environment variables (`CALIX_KEYSTORE_PATH`, `CALIX_KEYSTORE_PASS`, `CALIX_KEY_ALIAS`, `CALIX_KEY_PASS`) and run:
+
+```bash
+./gradlew clean assembleRelease
+```
+
+Output APK: `app/build/outputs/apk/release/app-release.apk`

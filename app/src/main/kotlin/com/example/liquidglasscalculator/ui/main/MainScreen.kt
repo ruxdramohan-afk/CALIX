@@ -6,20 +6,17 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,6 +57,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,11 +67,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -88,23 +88,21 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.util.lerp
 import com.example.liquidglasscalculator.AngleUnit
 import com.example.liquidglasscalculator.CalculatorEngine
 import com.example.liquidglasscalculator.data.AppPreferences
 import com.example.liquidglasscalculator.data.HistoryEntry
+import com.example.liquidglasscalculator.ui.components.AnimatedHistoryClockIcon
+import com.example.liquidglasscalculator.ui.components.AnimatedSettingsTuneIcon
 import com.example.liquidglasscalculator.ui.components.AppHaptics
 import com.example.liquidglasscalculator.ui.components.AppIcons
+import com.example.liquidglasscalculator.ui.components.ExpressiveKeyGlyph
 import com.example.liquidglasscalculator.ui.components.rememberAppHaptics
+import com.example.liquidglasscalculator.ui.components.supportsExpressiveKeyGlyph
 import com.example.liquidglasscalculator.ui.emi.EmiScreen
 import com.example.liquidglasscalculator.ui.sheets.HistorySheet
 import com.example.liquidglasscalculator.ui.sheets.SettingsSheet
@@ -154,16 +152,18 @@ fun MainScreen(
 
   val isOverlayOpen = showHistorySheet || showSettingsSheet
 
-  // Coordinated layered depth scale when History or Settings glides open
-  val contentScale by animateFloatAsState(
-    targetValue = if (isOverlayOpen) 0.955f else 1f,
-    animationSpec = AppMotion.spatialSpring(),
-    label = "depth_scale"
+  // Smooth root background transition in drawBehind — 0 child recompositions!
+  val animatedBg by animateColorAsState(
+    targetValue = palette.background,
+    animationSpec = AppMotion.colorTransition(),
+    label = "root_bg"
   )
-  val contentAlpha by animateFloatAsState(
-    targetValue = if (isOverlayOpen) 0.86f else 1f,
-    animationSpec = AppMotion.quickFade(),
-    label = "depth_alpha"
+
+  // Coordinated layered depth scale driven strictly inside graphicsLayer
+  val depthProgress by animateFloatAsState(
+    targetValue = if (isOverlayOpen) 1f else 0f,
+    animationSpec = AppMotion.spatialSpring(),
+    label = "depth_progress"
   )
 
   LaunchedEffect(toastMessage) {
@@ -173,17 +173,55 @@ fun MainScreen(
     }
   }
 
+  val currentHaptics by rememberUpdatedState(haptics)
+  val onSelectTab = remember(scope, pagerState) {
+    { index: Int ->
+      currentHaptics.tap()
+      scope.launch {
+        pagerState.animateScrollToPage(
+          page = index,
+          animationSpec = AppMotion.spatialSpring()
+        )
+      }
+      Unit
+    }
+  }
+  val onOpenHistory = remember {
+    {
+      currentHaptics.tap()
+      showHistorySheet = true
+    }
+  }
+  val onOpenSettings = remember {
+    {
+      currentHaptics.tap()
+      showSettingsSheet = true
+    }
+  }
+  val onConsumeRestore = remember { { pendingRestore = null } }
+  val onToggleAuroraBoost = remember {
+    {
+      currentHaptics.action()
+      auroraBoost = !auroraBoost
+      toastMessage = if (auroraBoost) "Aurora Boost ON" else "Aurora Boost OFF"
+    }
+  }
+  val onToast = remember { { msg: String -> toastMessage = msg } }
+
   Box(
     modifier = modifier
       .fillMaxSize()
-      .background(palette.background)
+      .drawBehind {
+        drawRect(color = animatedBg)
+      }
   ) {
-    // GPU-cached ambient orbs (zero recomposition per frame!)
+    // Ultra-lightweight GPU orb background (paused during overlays to save GPU budget)
     if (palette.showAmbientOrbs && palette.orbColors.size >= 3) {
       LiquidAmbientBackground(
         orbColors = palette.orbColors,
         isDark = palette.isDark,
-        boosted = auroraBoost
+        boosted = auroraBoost,
+        paused = isOverlayOpen
       )
     }
 
@@ -191,9 +229,11 @@ fun MainScreen(
       modifier = Modifier
         .fillMaxSize()
         .graphicsLayer {
-          scaleX = contentScale
-          scaleY = contentScale
-          alpha = contentAlpha
+          val p = depthProgress
+          val s = 1f - 0.042f * p
+          scaleX = s
+          scaleY = s
+          alpha = 1f - 0.14f * p
         }
         .systemBarsPadding()
     ) {
@@ -201,23 +241,11 @@ fun MainScreen(
         currentPosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
         selectedTab = pagerState.currentPage,
         hasHistory = history.isNotEmpty(),
-        onSelectTab = { index ->
-          haptics.tap()
-          scope.launch {
-            pagerState.animateScrollToPage(
-              page = index,
-              animationSpec = AppMotion.spatialSpring()
-            )
-          }
-        },
-        onOpenHistory = {
-          haptics.tap()
-          showHistorySheet = true
-        },
-        onOpenSettings = {
-          haptics.tap()
-          showSettingsSheet = true
-        }
+        historyOpen = showHistorySheet,
+        settingsOpen = showSettingsSheet,
+        onSelectTab = onSelectTab,
+        onOpenHistory = onOpenHistory,
+        onOpenSettings = onOpenSettings
       )
 
       HorizontalPager(
@@ -232,24 +260,17 @@ fun MainScreen(
             preferences = preferences,
             haptics = haptics,
             pendingRestore = pendingRestore,
-            onConsumeRestore = { pendingRestore = null },
+            onConsumeRestore = onConsumeRestore,
             onUpdatePreferences = onUpdatePreferences,
             onAddHistory = onAddHistory,
-            onOpenHistory = {
-              haptics.tap()
-              showHistorySheet = true
-            },
-            onToggleAuroraBoost = {
-              haptics.action()
-              auroraBoost = !auroraBoost
-              toastMessage = if (auroraBoost) "Aurora Boost ON" else "Aurora Boost OFF"
-            },
-            onToast = { toastMessage = it }
+            onOpenHistory = onOpenHistory,
+            onToggleAuroraBoost = onToggleAuroraBoost,
+            onToast = onToast
           )
           1 -> EmiScreen(
             currencySymbol = preferences.currencySymbol,
             haptics = haptics,
-            onToast = { toastMessage = it }
+            onToast = onToast
           )
         }
       }
@@ -280,31 +301,32 @@ fun MainScreen(
         )
       }
     }
-  }
 
-  if (showHistorySheet) {
+    // In-window spring sheets (zero Dialog window creation lag!)
     HistorySheet(
+      visible = showHistorySheet,
       entries = history,
       haptics = haptics,
-      onInsertResult = { entry ->
-        pendingRestore = entry
-        showHistorySheet = false
-        scope.launch {
-          pagerState.animateScrollToPage(0, animationSpec = AppMotion.spatialSpring())
+      onInsertResult = remember(scope, pagerState) {
+        { entry ->
+          pendingRestore = entry
+          showHistorySheet = false
+          scope.launch {
+            pagerState.animateScrollToPage(0, animationSpec = AppMotion.spatialSpring())
+          }
         }
       },
       onDelete = onDeleteHistory,
       onClearAll = onClearHistory,
-      onDismiss = { showHistorySheet = false }
+      onDismiss = remember { { showHistorySheet = false } }
     )
-  }
 
-  if (showSettingsSheet) {
     SettingsSheet(
+      visible = showSettingsSheet,
       preferences = preferences,
       haptics = haptics,
       onUpdatePreferences = onUpdatePreferences,
-      onDismiss = { showSettingsSheet = false }
+      onDismiss = remember { { showSettingsSheet = false } }
     )
   }
 }
@@ -314,6 +336,8 @@ private fun TopHeaderBar(
   currentPosition: () -> Float,
   selectedTab: Int,
   hasHistory: Boolean,
+  historyOpen: Boolean,
+  settingsOpen: Boolean,
   onSelectTab: (Int) -> Unit,
   onOpenHistory: () -> Unit,
   onOpenSettings: () -> Unit
@@ -330,7 +354,7 @@ private fun TopHeaderBar(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween
   ) {
-    // Live-tracking sliding capsule switcher (runs on GPU graphicsLayer at 90/120Hz!)
+    // Live-tracking sliding capsule switcher (runs purely on RenderThread graphicsLayer)
     Box(
       modifier = Modifier
         .height(tabHeight + 8.dp)
@@ -339,7 +363,6 @@ private fun TopHeaderBar(
         .border(0.8.dp, palette.divider, CircleShape)
         .padding(4.dp)
     ) {
-      // Sliding active capsule
       Box(
         modifier = Modifier
           .width(tabWidth)
@@ -355,11 +378,6 @@ private fun TopHeaderBar(
       Row(modifier = Modifier.fillMaxHeight()) {
         listOf(0 to "Calculator", 1 to "EMI").forEach { (index, title) ->
           val selected = selectedTab == index
-          val fg by animateColorAsState(
-            targetValue = if (selected) palette.pillTextActive else palette.pillTextInactive,
-            animationSpec = AppMotion.colorTransition(),
-            label = "tab_fg"
-          )
           Box(
             modifier = Modifier
               .width(tabWidth)
@@ -375,37 +393,56 @@ private fun TopHeaderBar(
               text = title,
               fontSize = 13.sp,
               fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-              color = fg
+              color = if (selected) palette.pillTextActive else palette.pillTextInactive
             )
           }
         }
       }
     }
 
-    // Right Icon Actions
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
       HeaderCircleButton(
-        icon = AppIcons.History,
         contentDesc = "Open calculation history",
         showBadge = hasHistory,
         onClick = onOpenHistory
-      )
+      ) {
+        if (palette.usesExpressiveIcons) {
+          AnimatedHistoryClockIcon(tint = palette.textPrimary, active = historyOpen)
+        } else {
+          Icon(
+            imageVector = AppIcons.History,
+            contentDescription = null,
+            tint = palette.textPrimary,
+            modifier = Modifier.size(19.dp)
+          )
+        }
+      }
       HeaderCircleButton(
-        icon = AppIcons.Settings,
-        contentDesc = "Open settings and themes",
+        contentDesc = "Open CALIX settings and themes",
         showBadge = false,
         onClick = onOpenSettings
-      )
+      ) {
+        if (palette.usesExpressiveIcons) {
+          AnimatedSettingsTuneIcon(tint = palette.textPrimary, active = settingsOpen)
+        } else {
+          Icon(
+            imageVector = AppIcons.Settings,
+            contentDescription = null,
+            tint = palette.textPrimary,
+            modifier = Modifier.size(19.dp)
+          )
+        }
+      }
     }
   }
 }
 
 @Composable
 private fun HeaderCircleButton(
-  icon: androidx.compose.ui.graphics.vector.ImageVector,
   contentDesc: String,
   showBadge: Boolean,
-  onClick: () -> Unit
+  onClick: () -> Unit,
+  iconContent: @Composable () -> Unit
 ) {
   val palette = LocalCalcPalette.current
   val interactionSource = remember { MutableInteractionSource() }
@@ -434,12 +471,7 @@ private fun HeaderCircleButton(
       .semantics { contentDescription = contentDesc },
     contentAlignment = Alignment.Center
   ) {
-    Icon(
-      imageVector = icon,
-      contentDescription = null,
-      tint = palette.textPrimary,
-      modifier = Modifier.size(19.dp)
-    )
+    iconContent()
     if (showBadge) {
       Box(
         modifier = Modifier
@@ -475,14 +507,26 @@ private fun CalculatorTab(
   var showScientific by remember { mutableStateOf(false) }
   var isSecondSci by remember { mutableStateOf(false) }
 
+  val currentPrefs by rememberUpdatedState(preferences)
+  val currentHaptics by rememberUpdatedState(haptics)
+  val currentOnAddHistory by rememberUpdatedState(onAddHistory)
+  val currentOnToast by rememberUpdatedState(onToast)
+
+  // Dedicated Animatable read ONLY in layout/graphicsLayer so f(x) causes ZERO recompositions!
+  val sciAnim = remember { Animatable(0f) }
+  LaunchedEffect(showScientific) {
+    sciAnim.animateTo(
+      targetValue = if (showScientific) 1f else 0f,
+      animationSpec = AppMotion.spatialSpring()
+    )
+  }
+
   LaunchedEffect(pendingRestore) {
     if (pendingRestore != null) {
       val rawResult = pendingRestore.result.trim()
       if (justEvaluated || expression.isBlank() || expression == "0") {
-        // No active partial expression — insert result cleanly
         expression = rawResult
       } else {
-        // Preserve existing expression, operators, numbers, and parentheses!
         val lastChar = expression.trimEnd().lastOrNull()
         val isAfterOperator = lastChar in listOf('+', '−', '×', '÷', '-', '*', '/', '^', '(')
         val formattedInsert = if (rawResult.startsWith("-") && isAfterOperator) {
@@ -495,7 +539,7 @@ private fun CalculatorTab(
       justEvaluated = false
       resultText = expression.ifEmpty { "0" }
       onConsumeRestore()
-      onToast("Inserted $rawResult")
+      currentOnToast("Inserted $rawResult")
     }
   }
 
@@ -505,7 +549,7 @@ private fun CalculatorTab(
 
   fun currentNumericValue(): Double? {
     val target = if (expression.isNotBlank()) expression else resultText
-    return CalculatorEngine.evaluateToDouble(target, preferences.angleUnit)
+    return CalculatorEngine.evaluateToDouble(target, currentPrefs.angleUnit)
   }
 
   fun appendToken(token: String, replaceAfterEquals: Boolean = false) {
@@ -539,7 +583,8 @@ private fun CalculatorTab(
     }
   }
 
-  fun onKeyPress(label: String) {
+  // Stable key-press handler wrapped in rememberUpdatedState so buttons NEVER recompose on digit taps!
+  val handleKeyAction: (String) -> Unit = { label ->
     when (label) {
       "AC" -> {
         expression = ""
@@ -549,9 +594,9 @@ private fun CalculatorTab(
       "⌫" -> handleBackspace()
       "=" -> {
         if (expression.isNotEmpty()) {
-          val evaluated = CalculatorEngine.evaluate(expression, preferences.angleUnit)
+          val evaluated = CalculatorEngine.evaluate(expression, currentPrefs.angleUnit)
           if (evaluated != "Error" && evaluated != expression) {
-            onAddHistory(
+            currentOnAddHistory(
               HistoryEntry(
                 id = System.nanoTime(),
                 expression = expression,
@@ -565,10 +610,10 @@ private fun CalculatorTab(
           justEvaluated = true
           evalPulse++
           when (evaluated) {
-            "42" -> onToast("The answer to everything")
-            "777" -> onToast("Lucky prism!")
-            "1337" -> onToast("Elite math unlocked")
-            "314159" -> onToast("Pi vibes")
+            "42" -> currentOnToast("The answer to everything")
+            "777" -> currentOnToast("Lucky calix!")
+            "1337" -> currentOnToast("Elite math unlocked")
+            "314159" -> currentOnToast("Pi vibes")
           }
         }
       }
@@ -659,6 +704,18 @@ private fun CalculatorTab(
       else -> appendToken(label, replaceAfterEquals = true)
     }
   }
+  val latestKeyAction by rememberUpdatedState(handleKeyAction)
+  val stableKeyClick = remember { { lbl: String -> latestKeyAction(lbl) } }
+  val stableKeyHaptic = remember {
+    { lbl: String, style: ButtonStyle ->
+      when (style) {
+        ButtonStyle.Number -> currentHaptics.tap()
+        ButtonStyle.Operator -> currentHaptics.operator()
+        ButtonStyle.Function -> if (lbl == "AC") currentHaptics.action() else currentHaptics.operator()
+        ButtonStyle.Equals -> currentHaptics.action()
+      }
+    }
+  }
 
   val mainRows = remember {
     listOf(
@@ -709,14 +766,8 @@ private fun CalculatorTab(
   ) {
     val compactHeight = maxHeight < 640.dp
     val keyGap = if (compactHeight) 8.dp else 10.dp
-    val collapsedHeight = if (compactHeight) 68f else 78f
-    val expandedHeight = if (compactHeight) 56f else 66f
-    val sciProgress by animateFloatAsState(
-      targetValue = if (showScientific) 1f else 0f,
-      animationSpec = AppMotion.spatialSpring(),
-      label = "sci_unified_progress"
-    )
-    val buttonMaxHeight = lerp(collapsedHeight, expandedHeight, sciProgress.coerceIn(0f, 1f)).dp
+    // Constant ergonomic key height: 0 button re-measurement or drawWithCache invalidation on f(x) toggle!
+    val buttonHeight = if (compactHeight) 56.dp else 64.dp
 
     Column(
       modifier = Modifier.fillMaxSize(),
@@ -726,40 +777,47 @@ private fun CalculatorTab(
         expression = expression,
         resultText = resultText,
         preview = preview,
-        justEvaluated = justEvaluated,
         evalPulse = evalPulse,
         hasMemory = preferences.hasMemory,
         memoryFormatted = CalculatorEngine.formatNumber(preferences.memoryValue),
-        onSwipeBackspace = {
-          if (expression.isNotEmpty() || resultText != "0") {
-            haptics.tap()
-            handleBackspace()
+        onSwipeBackspace = remember {
+          {
+            if (expression.isNotEmpty() || resultText != "0") {
+              currentHaptics.tap()
+              handleBackspace()
+            }
           }
         },
         onOpenHistory = onOpenHistory,
         onToggleAuroraBoost = onToggleAuroraBoost,
-        onSpectrumPulse = {
-          haptics.action()
-          evalPulse++
-          onToast("Prism Mode: Spectrum Pulse")
+        onSpectrumPulse = remember {
+          {
+            currentHaptics.action()
+            evalPulse++
+            currentOnToast("CALIX Mode: Spectrum Pulse")
+          }
         },
-        onCopy = {
-          val toCopy = if (justEvaluated || preview == null) resultText else preview
-          haptics.operator()
-          clipboard.setText(AnnotatedString(toCopy))
-          onToast("Copied $toCopy")
+        onCopy = remember {
+          {
+            val toCopy = if (justEvaluated || preview == null) resultText else preview
+            currentHaptics.operator()
+            clipboard.setText(AnnotatedString(toCopy))
+            currentOnToast("Copied $toCopy")
+          }
         },
-        onPaste = {
-          val raw = clipboard.getText()?.text?.trim().orEmpty()
-          val sanitized = raw.filter { it.isDigit() || it in "+-*/.()×÷−^%πe" }
-          if (sanitized.isNotEmpty()) {
-            haptics.operator()
-            expression = if (justEvaluated) sanitized else expression + sanitized
-            justEvaluated = false
-            resultText = expression
-            onToast("Pasted")
-          } else {
-            onToast("Nothing numeric to paste")
+        onPaste = remember {
+          {
+            val raw = clipboard.getText()?.text?.trim().orEmpty()
+            val sanitized = raw.filter { it.isDigit() || it in "+-*/.()×÷−^%πe" }
+            if (sanitized.isNotEmpty()) {
+              currentHaptics.operator()
+              expression = if (justEvaluated) sanitized else expression + sanitized
+              justEvaluated = false
+              resultText = expression
+              currentOnToast("Pasted")
+            } else {
+              currentOnToast("Nothing numeric to paste")
+            }
           }
         },
         modifier = Modifier
@@ -835,15 +893,29 @@ private fun CalculatorTab(
             showScientific = !showScientific
           }
         )
-        AnimatedVisibility(
-          visible = showScientific,
-          enter = fadeIn(AppMotion.quickFade()) + scaleIn(AppMotion.tactileSpring(), initialScale = 0.85f),
-          exit = fadeOut(AppMotion.quickFade())
+        // Pre-composed DEG/RAD chip revealed via graphicsLayer/layout with zero mount lag
+        Box(
+          modifier = Modifier
+            .layout { measurable, constraints ->
+              val p = sciAnim.value.coerceIn(0f, 1f)
+              val placeable = measurable.measure(constraints)
+              val w = (placeable.width * p).roundToInt()
+              layout(w, placeable.height) {
+                if (w > 0) placeable.placeRelative(0, 0)
+              }
+            }
+            .graphicsLayer {
+              val p = sciAnim.value.coerceIn(0f, 1f)
+              alpha = p
+              val s = 0.85f + 0.15f * p
+              scaleX = s
+              scaleY = s
+            }
         ) {
           UtilityChip(
             label = preferences.angleUnit.name,
             active = false,
-            enabled = true,
+            enabled = showScientific,
             onClick = {
               haptics.tap()
               val next = if (preferences.angleUnit == AngleUnit.DEG) AngleUnit.RAD else AngleUnit.DEG
@@ -854,15 +926,15 @@ private fun CalculatorTab(
         }
       }
 
-      // Pre-composed scientific panel driven by the exact same sciProgress spring
+      // Pre-composed scientific panel driven solely in layout/graphicsLayer (0 recompositions!)
       Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
           .fillMaxWidth()
           .clipToBounds()
           .layout { measurable, constraints ->
+            val progress = sciAnim.value.coerceIn(0f, 1f)
             val placeable = measurable.measure(constraints)
-            val progress = sciProgress.coerceIn(0f, 1f)
             val currentHeight = (placeable.height * progress).roundToInt()
             layout(placeable.width, currentHeight) {
               if (currentHeight > 0) {
@@ -871,9 +943,9 @@ private fun CalculatorTab(
             }
           }
           .graphicsLayer {
-            val p = sciProgress.coerceIn(0f, 1f)
+            val p = sciAnim.value.coerceIn(0f, 1f)
             alpha = p
-            translationY = (1f - p) * -18f
+            translationY = (1f - p) * -16f
           }
           .padding(top = 8.dp)
       ) {
@@ -884,20 +956,16 @@ private fun CalculatorTab(
           SciKeyButton(
             label = "2nd",
             active = isSecondSci,
-            onClick = {
-              haptics.tap()
-              isSecondSci = !isSecondSci
-            },
+            onPressHaptic = { currentHaptics.tap() },
+            onClick = { isSecondSci = !isSecondSci },
             modifier = Modifier.weight(1f)
           )
           sciRow1.forEach { sci ->
             SciKeyButton(
               label = sci,
               active = false,
-              onClick = {
-                haptics.operator()
-                onKeyPress(sci)
-              },
+              onPressHaptic = { currentHaptics.operator() },
+              onClick = { stableKeyClick(sci) },
               modifier = Modifier.weight(1f)
             )
           }
@@ -910,10 +978,8 @@ private fun CalculatorTab(
             SciKeyButton(
               label = sci,
               active = false,
-              onClick = {
-                haptics.operator()
-                onKeyPress(sci)
-              },
+              onPressHaptic = { currentHaptics.operator() },
+              onClick = { stableKeyClick(sci) },
               modifier = Modifier.weight(1f)
             )
           }
@@ -922,15 +988,14 @@ private fun CalculatorTab(
 
       Spacer(modifier = Modifier.height(10.dp))
 
-      // Pull-down-to-open-History on the entire number pad area.
-      // Updates translationY via snapshot Float inside graphicsLayer (0 coroutine allocs per move).
+      // Pull-down-to-open-History on the entire number pad area (zero per-move allocations).
       val density = LocalDensity.current
       val triggerPx = with(density) { 68.dp.toPx() }
       var keypadDragY by remember { mutableFloatStateOf(0f) }
       val keypadSpringBack = remember { Animatable(0f) }
       var isDraggingKeypad by remember { mutableStateOf(false) }
       val keypadScope = rememberCoroutineScope()
-      val currentOnOpenHistory by androidx.compose.runtime.rememberUpdatedState(onOpenHistory)
+      val currentOnOpenHistory by rememberUpdatedState(onOpenHistory)
 
       Column(
         verticalArrangement = Arrangement.spacedBy(keyGap),
@@ -947,7 +1012,7 @@ private fun CalculatorTab(
                 pass = PointerEventPass.Initial
               )
               val startPos = down.position
-              var gestureMode = 0 // 0=undecided, 1=pull-down-history, 2=yield-horizontal
+              var gestureMode = 0
               var maxPull = 0f
               var triggered = false
 
@@ -1008,20 +1073,11 @@ private fun CalculatorTab(
                 label = btn.label,
                 style = btn.style,
                 contentDesc = btn.contentDesc,
-                onPressHaptic = {
-                  when (btn.style) {
-                    ButtonStyle.Number -> haptics.tap()
-                    ButtonStyle.Operator -> haptics.operator()
-                    ButtonStyle.Function -> {
-                      if (btn.label == "AC") haptics.action() else haptics.operator()
-                    }
-                    ButtonStyle.Equals -> haptics.action()
-                  }
-                },
-                onClick = { onKeyPress(btn.label) },
+                onKeyDown = stableKeyHaptic,
+                onKeyTap = stableKeyClick,
                 modifier = Modifier
                   .weight(1f)
-                  .height(buttonMaxHeight)
+                  .height(buttonHeight)
               )
             }
           }
@@ -1031,28 +1087,29 @@ private fun CalculatorTab(
   }
 }
 
-/**
- * Ultra-lightweight GPU aurora background.
- * Pre-renders each radial orb once into a 160x160 ImageBitmap and composites all 3
- * in a single Canvas draw pass, eliminating 3x full-screen fragment shader overdraw.
- */
 @Composable
 private fun LiquidAmbientBackground(
   orbColors: List<Color>,
   isDark: Boolean,
-  boosted: Boolean = false
+  boosted: Boolean = false,
+  paused: Boolean = false
 ) {
-  val infiniteTransition = rememberInfiniteTransition(label = "ambient_orbs")
+  val phaseAnim = remember { Animatable(0f) }
   val cycleMs = if (boosted) 7000 else 20000
-  val phaseState = infiniteTransition.animateFloat(
-    initialValue = 0f,
-    targetValue = (2 * PI).toFloat(),
-    animationSpec = infiniteRepeatable(
-      animation = tween(durationMillis = cycleMs, easing = LinearEasing),
-      repeatMode = RepeatMode.Restart
-    ),
-    label = "orb_phase"
-  )
+
+  LaunchedEffect(paused, cycleMs) {
+    if (!paused) {
+      while (true) {
+        val start = phaseAnim.value % (2f * PI.toFloat())
+        phaseAnim.snapTo(start)
+        phaseAnim.animateTo(
+          targetValue = start + (2f * PI.toFloat()),
+          animationSpec = tween(durationMillis = cycleMs, easing = LinearEasing)
+        )
+      }
+    }
+  }
+
   val alphaBoost = when {
     boosted && isDark -> 0.62f
     boosted -> 0.44f
@@ -1071,42 +1128,27 @@ private fun LiquidAmbientBackground(
   Canvas(modifier = Modifier.fillMaxSize()) {
     val w = size.width
     val h = size.height
-    val p = phaseState.value
+    val p = phaseAnim.value
 
-    // Orb 1 — top-left
     val d1 = (w * 1.36f).roundToInt().coerceAtLeast(1)
     val x1 = (w * (0.20f + 0.06f * cos(p)) - d1 / 2f).roundToInt()
     val y1 = (h * (0.16f + 0.045f * sin(p)) - d1 / 2f).roundToInt()
-    drawImage(
-      image = orbBitmaps[0],
-      dstOffset = IntOffset(x1, y1),
-      dstSize = IntSize(d1, d1)
-    )
+    drawImage(orbBitmaps[0], dstOffset = IntOffset(x1, y1), dstSize = IntSize(d1, d1))
 
-    // Orb 2 — middle-right
     val d2 = (w * 1.44f).roundToInt().coerceAtLeast(1)
     val x2 = (w * (0.84f + 0.055f * sin(p * 1.1f)) - d2 / 2f).roundToInt()
     val y2 = (h * (0.46f + 0.06f * cos(p * 0.8f)) - d2 / 2f).roundToInt()
-    drawImage(
-      image = orbBitmaps[1],
-      dstOffset = IntOffset(x2, y2),
-      dstSize = IntSize(d2, d2)
-    )
+    drawImage(orbBitmaps[1], dstOffset = IntOffset(x2, y2), dstSize = IntSize(d2, d2))
 
-    // Orb 3 — bottom-left
     val d3 = (w * 1.32f).roundToInt().coerceAtLeast(1)
     val x3 = (w * (0.26f + 0.065f * sin(p * 0.9f)) - d3 / 2f).roundToInt()
     val y3 = (h * (0.85f + 0.04f * cos(p * 1.1f)) - d3 / 2f).roundToInt()
-    drawImage(
-      image = orbBitmaps[2],
-      dstOffset = IntOffset(x3, y3),
-      dstSize = IntSize(d3, d3)
-    )
+    drawImage(orbBitmaps[2], dstOffset = IntOffset(x3, y3), dstSize = IntSize(d3, d3))
   }
 }
 
 private fun createOrbBitmap(centerColor: Color): ImageBitmap {
-  val size = 160
+  val size = 192
   val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
   val canvas = android.graphics.Canvas(bmp)
   val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -1128,7 +1170,6 @@ private fun GlassDisplayPanel(
   expression: String,
   resultText: String,
   preview: String?,
-  justEvaluated: Boolean,
   evalPulse: Int,
   hasMemory: Boolean,
   memoryFormatted: String,
@@ -1143,20 +1184,27 @@ private fun GlassDisplayPanel(
   val palette = LocalCalcPalette.current
   val shape = RoundedCornerShape(palette.panelCornerRadius)
   val shimmerProgress = remember { Animatable(0f) }
+  val evalScale = remember { Animatable(1f) }
 
   LaunchedEffect(evalPulse) {
     if (evalPulse > 0) {
-      shimmerProgress.snapTo(0f)
-      shimmerProgress.animateTo(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 520, easing = AppMotion.EmphasizedEasing)
-      )
+      launch {
+        shimmerProgress.snapTo(0f)
+        shimmerProgress.animateTo(
+          targetValue = 1f,
+          animationSpec = tween(durationMillis = 480, easing = AppMotion.EmphasizedEasing)
+        )
+      }
+      launch {
+        evalScale.snapTo(0.95f)
+        evalScale.animateTo(1f, AppMotion.expressiveSpring())
+      }
     }
   }
 
   var horizAccum by remember { mutableFloatStateOf(0f) }
   var pullAccum by remember { mutableFloatStateOf(0f) }
-  var lockedAxis by remember { mutableIntStateOf(0) } // 0=none, 1=horizontal, 2=vertical-down
+  var lockedAxis by remember { mutableIntStateOf(0) }
   var historyTriggered by remember { mutableStateOf(false) }
 
   val pullVisualOffset by animateFloatAsState(
@@ -1164,7 +1212,6 @@ private fun GlassDisplayPanel(
     animationSpec = AppMotion.spatialSpring(),
     label = "pull_history_offset"
   )
-  val handleHighlight = (pullAccum / 140f).coerceIn(0f, 1f)
 
   Box(
     modifier = modifier
@@ -1358,11 +1405,7 @@ private fun GlassDisplayPanel(
         .fillMaxWidth()
         .align(Alignment.BottomEnd)
     ) {
-      AnimatedVisibility(
-        visible = expression.isNotEmpty() && expression != resultText,
-        enter = fadeIn(AppMotion.quickFade()) + expandVertically(),
-        exit = fadeOut(AppMotion.quickFade()) + shrinkVertically()
-      ) {
+      if (expression.isNotEmpty() && expression != resultText) {
         Row(
           modifier = Modifier
             .fillMaxWidth()
@@ -1387,51 +1430,34 @@ private fun GlassDisplayPanel(
         else -> 54.sp
       }
 
-      // Smooth animated result transitions (spring slide on '=' evaluate, crisp fade on typing)
-      AnimatedContent(
-        targetState = Triple(resultText, justEvaluated, evalPulse),
-        transitionSpec = {
-          if (targetState.second && targetState.third != initialState.third) {
-            (slideInVertically(AppMotion.expressiveSpring()) { it / 3 } +
-              scaleIn(AppMotion.expressiveSpring(), initialScale = 0.90f) +
-              fadeIn(AppMotion.quickFade()))
-              .togetherWith(fadeOut(AppMotion.quickFade()))
-          } else {
-            fadeIn(tween(90, easing = AppMotion.EmphasizedEasing))
-              .togetherWith(fadeOut(tween(60, easing = AppMotion.EmphasizedEasing)))
-          }
-        },
-        label = "result_text_anim"
-      ) { (text, _, _) ->
-        Text(
-          text = text,
-          color = palette.textPrimary,
-          fontSize = fontSize,
-          fontWeight = FontWeight.SemiBold,
-          textAlign = TextAlign.End,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-          lineHeight = (fontSize.value + 4f).sp
-        )
-      }
+      // Single Text node with GPU spring pop on '=' — zero overlapping AnimatedContent jitter during rapid typing!
+      Text(
+        text = resultText,
+        color = palette.textPrimary,
+        fontSize = fontSize,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.End,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        lineHeight = (fontSize.value + 4f).sp,
+        modifier = Modifier.graphicsLayer {
+          val s = evalScale.value
+          scaleX = s
+          scaleY = s
+        }
+      )
 
       Spacer(modifier = Modifier.height(4.dp))
 
-      AnimatedVisibility(
-        visible = preview != null,
-        enter = fadeIn(AppMotion.quickFade()) + slideInVertically { it / 2 },
-        exit = fadeOut(AppMotion.quickFade())
-      ) {
-        Text(
-          text = preview?.let { "= $it" } ?: "",
-          color = palette.accent,
-          fontSize = 20.sp,
-          fontWeight = FontWeight.Medium,
-          textAlign = TextAlign.End,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
-        )
-      }
+      Text(
+        text = preview?.let { "= $it" } ?: "",
+        color = palette.accent,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Medium,
+        textAlign = TextAlign.End,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
     }
   }
 }
@@ -1491,11 +1517,7 @@ private fun UtilityChip(
     animationSpec = AppMotion.tactileSpring(),
     label = "chip_scale"
   )
-  val bg by animateColorAsState(
-    targetValue = if (active) palette.accentSoft else palette.pillTrack,
-    animationSpec = AppMotion.colorTransition(),
-    label = "chip_bg"
-  )
+  val bg = if (active) palette.accentSoft else palette.pillTrack
   val fg = when {
     !enabled -> palette.textMuted.copy(alpha = 0.45f)
     active -> palette.accent
@@ -1536,6 +1558,7 @@ private fun UtilityChip(
 private fun SciKeyButton(
   label: String,
   active: Boolean,
+  onPressHaptic: () -> Unit,
   onClick: () -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -1543,7 +1566,8 @@ private fun SciKeyButton(
   val scope = rememberCoroutineScope()
   val scaleAnim = remember { Animatable(1f) }
   val glowAnim = remember { Animatable(0f) }
-  val currentOnClick by androidx.compose.runtime.rememberUpdatedState(onClick)
+  val currentHaptic by rememberUpdatedState(onPressHaptic)
+  val currentOnClick by rememberUpdatedState(onClick)
   val glowColor = if (palette.isDark) Color.White else palette.accent
 
   Box(
@@ -1573,6 +1597,7 @@ private fun SciKeyButton(
       .pointerInput(Unit) {
         awaitEachGesture {
           awaitFirstDown(requireUnconsumed = false)
+          currentHaptic()
           scope.launch { glowAnim.snapTo(1f) }
           scope.launch { scaleAnim.animateTo(0.89f, AppMotion.tactileSpring()) }
           val up = waitForUpOrCancellation()
@@ -1601,25 +1626,24 @@ private fun SciKeyButton(
 }
 
 /**
- * High-efficiency Material Expressive key button with ZERO press delay.
- * Uses awaitEachGesture + awaitFirstDown so even ultra-rapid taps illuminate
- * immediately on frame 0 (ACTION_DOWN) alongside crisp haptic feedback.
+ * High-efficiency Material Expressive key button.
+ * - Stable parameters -> 0 recompositions when expression/display changes.
+ * - Zero-delay frame-0 illumination & independent haptic feedback on ACTION_DOWN.
+ * - Renders animated Material 3 Expressive geometric Canvas glyphs on Material/Mono/Pastel.
  */
 @Composable
 private fun ExpressiveCalcButton(
   label: String,
   style: ButtonStyle,
   contentDesc: String,
-  onPressHaptic: () -> Unit,
-  onClick: () -> Unit,
+  onKeyDown: (String, ButtonStyle) -> Unit,
+  onKeyTap: (String) -> Unit,
   modifier: Modifier = Modifier
 ) {
   val palette = LocalCalcPalette.current
   val scope = rememberCoroutineScope()
   val scaleAnim = remember { Animatable(1f) }
   val glowAnim = remember { Animatable(0f) }
-  val currentHaptic by androidx.compose.runtime.rememberUpdatedState(onPressHaptic)
-  val currentOnClick by androidx.compose.runtime.rememberUpdatedState(onClick)
 
   val (topColor, bottomColor) = when (style) {
     ButtonStyle.Number -> palette.numberKeyFillTop to palette.numberKeyFillBottom
@@ -1641,14 +1665,14 @@ private fun ExpressiveCalcButton(
   val borderBottom = palette.keyBorderBottom
   val isDark = palette.isDark
   val glowColor = when {
-    style == ButtonStyle.Equals -> Color.White
+    style == ButtonStyle.Equals -> if (textColor.red > 0.5f) Color.White else Color.Black
     isDark -> Color.White
     else -> palette.accent
   }
   val glowPeakAlpha = when {
-    style == ButtonStyle.Equals -> 0.30f
+    style == ButtonStyle.Equals -> 0.28f
     isDark -> 0.26f
-    else -> 0.22f
+    else -> 0.20f
   }
 
   Box(
@@ -1698,18 +1722,17 @@ private fun ExpressiveCalcButton(
         }
       }
       .clip(RoundedCornerShape(cornerRadius))
-      .pointerInput(Unit) {
+      .pointerInput(label, style) {
         awaitEachGesture {
           awaitFirstDown(requireUnconsumed = false)
-          // Frame 0: Instant haptic + instant bright illumination + crisp spring press!
-          currentHaptic()
+          onKeyDown(label, style)
           scope.launch { glowAnim.snapTo(1f) }
           scope.launch { scaleAnim.animateTo(0.91f, AppMotion.tactileSpring()) }
           val up = waitForUpOrCancellation()
           scope.launch { scaleAnim.animateTo(1f, AppMotion.tactileSpring()) }
           scope.launch { glowAnim.animateTo(0f, tween(210, easing = AppMotion.EmphasizedEasing)) }
           if (up != null) {
-            currentOnClick()
+            onKeyTap(label)
           }
         }
       }
@@ -1717,25 +1740,33 @@ private fun ExpressiveCalcButton(
         contentDescription = contentDesc
         role = Role.Button
         onClick {
-          currentOnClick()
+          onKeyTap(label)
           true
         }
       },
     contentAlignment = Alignment.Center
   ) {
-    Text(
-      text = label,
-      color = textColor,
-      fontSize = when {
-        label.length >= 3 -> 19.sp
-        style == ButtonStyle.Operator || style == ButtonStyle.Equals -> 28.sp
-        else -> 25.sp
-      },
-      fontWeight = when (style) {
-        ButtonStyle.Equals, ButtonStyle.Operator -> FontWeight.SemiBold
-        ButtonStyle.Function -> FontWeight.Medium
-        ButtonStyle.Number -> FontWeight.Normal
-      }
-    )
+    if (palette.usesExpressiveIcons && supportsExpressiveKeyGlyph(label)) {
+      ExpressiveKeyGlyph(
+        label = label,
+        tint = textColor,
+        pressAnim = glowAnim
+      )
+    } else {
+      Text(
+        text = label,
+        color = textColor,
+        fontSize = when {
+          label.length >= 3 -> 19.sp
+          style == ButtonStyle.Operator || style == ButtonStyle.Equals -> 28.sp
+          else -> 25.sp
+        },
+        fontWeight = when (style) {
+          ButtonStyle.Equals, ButtonStyle.Operator -> FontWeight.SemiBold
+          ButtonStyle.Function -> FontWeight.Medium
+          ButtonStyle.Number -> FontWeight.Normal
+        }
+      )
+    }
   }
 }

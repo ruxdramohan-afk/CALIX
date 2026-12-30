@@ -1,6 +1,26 @@
 # Changelog
 
-All notable changes to **PrismCalc** will be documented in this file.
+All notable changes to **CALIX** (formerly PrismCalc) will be documented in this file.
+
+## [2.0.0] - 2026-12-30
+
+### Rebrand to CALIX
+- Renamed app across launcher (`CALIX`), Android 12+ splash screen (`Theme.Calix` + `ic_splash_calix`), Settings, new **About CALIX** card (with monochrome geometric emblem & gesture guide), EMI share text, Gradle metadata (`com.calix.calculator`), README, and GitHub repository (`CALIX`).
+- Replaced the launcher & density mipmap icons with a minimal, monochrome geometric calculator emblem (`+`, `−`, `×`, solid `=` tile) plus Android 13+ monochrome themed icon support.
+
+### Material 3 Expressive Icons & Mono Refinement
+- Added `ExpressiveIcons.kt` with zero-recomposition `Canvas` animated key glyphs (`+`, `−`, `×`, `÷`, `=`, `%`, `( )`, `⌫`) and animated header controls (`AnimatedHistoryClockIcon`, `AnimatedSettingsTuneIcon`) active on **Material**, **Mono**, and **Pastel** themes.
+- Upgraded **Mono** (`MINIMAL`) to a strictly monochromatic grayscale palette in both dark and light modes, and hid custom chromatic accent chips for Mono, Pastel, and wallpaper-driven Dynamic.
+
+### Deep Performance & Frame-Pacing Audit
+- **Theme Engine (`Theme.kt`)**: Removed per-frame `LocalCalcPalette` mutations; `palette` updates strictly once per theme switch while root background crossfades smoothly in `drawBehind`. Memoized `dynamicDarkColorScheme`/`dynamicLightColorScheme` and marked `AppPreferences`, `HistoryEntry`, `EmiResult`, and `YearAmortization` `@Immutable`.
+- **Zero-Recomposition `f(x)` Scientific Mode**: Kept main button heights constant and pre-composed the `f(x)` panel and `DEG/RAD` chip driven via a single `Animatable` inside `.layout` / `.graphicsLayer` — 0 main-key re-measures or `drawWithCache` invalidations on first or repeat taps.
+- **Zero-Recomposition Rapid Tapping**: Stabilized `onKeyDown` / `onKeyTap` callbacks on `ExpressiveCalcButton` and removed overlapping `AnimatedContent` text teardown during digit typing.
+- **In-Window Overlay Sheets (`ExpressiveOverlaySheet`)**: Replaced `ModalBottomSheet` (separate `Dialog` window startup lag) with an in-window spring-animated sheet with swipe-to-dismiss and `BackHandler`, plus paused aurora background orbs while sheets are open.
+- **EMI Precision & Release Build**: Fixed `Float` truncation on large EMI values, enabled R8 minification & resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`), and added Compose Compiler metrics verification.
+
+### Versioning
+- Bumped `versionCode` to `7` and `versionName` to `2.0.0`.
 
 ## [1.4.1] - 2026-12-29
 

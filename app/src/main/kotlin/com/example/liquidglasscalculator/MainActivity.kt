@@ -6,14 +6,11 @@ import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.example.liquidglasscalculator.data.PreferencesStore
@@ -26,13 +23,15 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
 
     val store = PreferencesStore(applicationContext)
+    val initialPrefs = store.loadPreferences()
+    val initialHistory = store.loadHistory()
 
     enableEdgeToEdge()
     requestOptimalRefreshRate()
 
     setContent {
-      var preferences by remember { mutableStateOf(store.loadPreferences()) }
-      var history by remember { mutableStateOf(store.loadHistory()) }
+      var preferences by remember { mutableStateOf(initialPrefs) }
+      var history by remember { mutableStateOf(initialHistory) }
 
       LiquidGlassCalculatorTheme(
         themeStyle = preferences.themeStyle,
@@ -42,46 +41,48 @@ class MainActivity : ComponentActivity() {
         val palette = LocalCalcPalette.current
         val view = LocalView.current
 
-        // Keep status & navigation bar icons crisp for both dark and light themes
-        SideEffect {
+        LaunchedEffect(palette.isDark) {
           val controller = WindowCompat.getInsetsController(window, view)
           controller.isAppearanceLightStatusBars = !palette.isDark
           controller.isAppearanceLightNavigationBars = !palette.isDark
         }
 
-        Surface(
-          modifier = Modifier.fillMaxSize(),
-          color = palette.background
-        ) {
-          MainScreen(
-            preferences = preferences,
-            history = history,
-            onUpdatePreferences = { updated ->
+        MainScreen(
+          preferences = preferences,
+          history = history,
+          onUpdatePreferences = remember(store) {
+            { updated ->
               preferences = updated
               store.savePreferences(updated)
-            },
-            onAddHistory = { entry ->
+            }
+          },
+          onAddHistory = remember(store) {
+            { entry ->
               val updated = (listOf(entry) + history).take(100)
               history = updated
               store.saveHistory(updated)
-            },
-            onDeleteHistory = { id ->
+            }
+          },
+          onDeleteHistory = remember(store) {
+            { id ->
               val updated = history.filterNot { it.id == id }
               history = updated
               store.saveHistory(updated)
-            },
-            onClearHistory = {
+            }
+          },
+          onClearHistory = remember(store) {
+            {
               history = emptyList()
               store.saveHistory(emptyList())
             }
-          )
-        }
+          }
+        )
       }
     }
   }
 
   /**
-   * Asks the windowing system for the highest supported refresh rate (e.g. 90Hz / 120Hz)
+   * Asks the windowing system for the highest supported refresh rate (e.g. 90Hz / 120Hz / 144Hz)
    * that preserves the active display resolution. Never forces unsupported modes.
    */
   private fun requestOptimalRefreshRate() {

@@ -1,6 +1,7 @@
 package com.example.liquidglasscalculator.data
 
 import android.content.Context
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import com.example.liquidglasscalculator.AngleUnit
 import org.json.JSONArray
@@ -9,9 +10,9 @@ import org.json.JSONObject
 enum class AppThemeStyle(val displayName: String, val subtitle: String) {
   LIQUID_GLASS("Liquid Glass", "Translucent orbs & frosted glass"),
   AMOLED_BLACK("AMOLED Black", "True black high-contrast"),
-  MATERIAL_YOU("Material You", "Sculptural M3 tonal + accent"),
+  MATERIAL_YOU("Material", "Expressive M3 tonal + accent"),
   PASTEL("Pastel", "Airy dreamy pastel tones"),
-  MINIMAL("Minimal", "Crisp calm monochrome"),
+  MINIMAL("Mono", "Strictly monochrome precision"),
   DYNAMIC("Dynamic", "Wallpaper colors & aurora")
 }
 
@@ -31,6 +32,7 @@ enum class AccentPreset(val displayName: String, val darkColor: Color, val light
   SKY("Sky", Color(0xFF448AFF), Color(0xFF1565C0))
 }
 
+@Immutable
 data class HistoryEntry(
   val id: Long,
   val expression: String,
@@ -38,6 +40,7 @@ data class HistoryEntry(
   val timestampMillis: Long
 )
 
+@Immutable
 data class AppPreferences(
   val themeStyle: AppThemeStyle = AppThemeStyle.LIQUID_GLASS,
   val themeMode: ThemeMode = ThemeMode.DARK,

@@ -1,11 +1,13 @@
 package com.example.liquidglasscalculator
 
+import androidx.compose.runtime.Immutable
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.pow
 
+@Immutable
 data class EmiResult(
   val monthlyEmi: Double,
   val totalInterest: Double,
@@ -20,6 +22,7 @@ data class EmiResult(
   val isValid: Boolean get() = principalAmount > 0.0 && tenureMonths > 0
 }
 
+@Immutable
 data class YearAmortization(
   val year: Int,
   val principalPaid: Double,
@@ -155,8 +158,8 @@ object EmiCalculator {
       if (remMonths > 0 || years == 0) append("$remMonths mo${if (remMonths != 1) "s" else ""}")
     }
     return buildString {
-      appendLine("EMI Calculation Summary")
-      appendLine("------------------------")
+      appendLine("CALIX — EMI Calculation Summary")
+      appendLine("-------------------------------")
       appendLine("Loan Amount: ${formatCurrency(result.principalAmount, symbol)}")
       appendLine("Interest Rate: ${String.format(Locale.US, "%.2f", result.annualRatePercent)}% p.a.")
       appendLine("Tenure: $tenureText (${result.tenureMonths} months)")

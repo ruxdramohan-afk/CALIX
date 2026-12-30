@@ -1,9 +1,13 @@
 package com.example.liquidglasscalculator.ui.sheets
 
+import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,7 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,16 +27,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,46 +52,41 @@ import com.example.liquidglasscalculator.data.AppThemeStyle
 import com.example.liquidglasscalculator.data.ThemeMode
 import com.example.liquidglasscalculator.ui.components.AppHaptics
 import com.example.liquidglasscalculator.ui.components.AppIcons
+import com.example.liquidglasscalculator.ui.components.CalixMonochromeLogo
 import com.example.liquidglasscalculator.ui.theme.AppMotion
 import com.example.liquidglasscalculator.ui.theme.LocalCalcPalette
 import com.example.liquidglasscalculator.ui.theme.contrastContent
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsSheet(
+  visible: Boolean,
   preferences: AppPreferences,
   haptics: AppHaptics,
   onUpdatePreferences: (AppPreferences) -> Unit,
   onDismiss: () -> Unit
 ) {
   val palette = LocalCalcPalette.current
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+  var showAboutDetails by remember { mutableStateOf(false) }
 
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
-    containerColor = palette.sheetBackground,
-    contentColor = palette.textPrimary,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-  ) {
+  ExpressiveOverlaySheet(visible = visible, onDismiss = onDismiss) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
+        .heightIn(max = 620.dp)
         .verticalScroll(rememberScrollState())
-        .navigationBarsPadding()
         .padding(horizontal = 20.dp)
         .padding(bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
       Column {
         Text(
-          text = "Appearance & Settings",
+          text = "CALIX Settings",
           fontSize = 22.sp,
           fontWeight = FontWeight.SemiBold,
           color = palette.textPrimary
         )
         Text(
-          text = "Customize themes, motion & haptics",
+          text = "Customize themes, expressive motion & haptics",
           fontSize = 12.sp,
           color = palette.textMuted
         )
@@ -128,14 +126,20 @@ fun SettingsSheet(
         }
       )
 
-      // Fixed-height Crossfade slot eliminates competing expand/shrink layout shifts and stutter
-      val isSystemDynamic = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S &&
+      // Zero-lag always-composed Accent Color slot (hidden for Mono, Pastel, and Dynamic)
+      val isSystemDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
         preferences.themeStyle == AppThemeStyle.DYNAMIC
-      val supportsCustomAccent = preferences.themeStyle != AppThemeStyle.PASTEL && !isSystemDynamic
+      val isMono = preferences.themeStyle == AppThemeStyle.MINIMAL
+      val isPastel = preferences.themeStyle == AppThemeStyle.PASTEL
+      val supportsCustomAccent = !isSystemDynamic && !isMono && !isPastel
 
       AccentColorSlot(
         supportsCustomAccent = supportsCustomAccent,
-        isSystemDynamic = isSystemDynamic,
+        statusNote = when {
+          isSystemDynamic -> "Colors follow your device wallpaper automatically."
+          isMono -> "Mono theme uses a strictly monochromatic palette."
+          else -> "Pastel theme uses a curated soft color palette."
+        },
         selectedPreset = preferences.accentPreset,
         haptics = haptics,
         onSelectPreset = { preset ->
@@ -207,119 +211,193 @@ fun SettingsSheet(
           onUpdatePreferences(preferences.copy(currencySymbol = sym))
         }
       )
+
+      // About CALIX section
+      SectionLabel("About")
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clip(RoundedCornerShape(22.dp))
+          .background(palette.sheetSurface)
+          .border(1.dp, palette.divider, RoundedCornerShape(22.dp))
+          .clickable {
+            haptics.tap()
+            showAboutDetails = !showAboutDetails
+          }
+          .padding(16.dp)
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          CalixMonochromeLogo(
+            tint = palette.textPrimary,
+            surfaceContrast = palette.sheetSurface
+          )
+          Spacer(modifier = Modifier.width(14.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "CALIX",
+              fontSize = 17.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = 1.5.sp,
+              color = palette.textPrimary
+            )
+            Text(
+              text = "Version 2.0.0 • Precision Calculator & EMI",
+              fontSize = 12.sp,
+              color = palette.textMuted
+            )
+          }
+          Text(
+            text = if (showAboutDetails) "Less" else "Guide",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = palette.accent
+          )
+        }
+
+        AnimatedVisibility(
+          visible = showAboutDetails,
+          enter = expandVertically(AppMotion.spatialSpring()) + fadeIn(AppMotion.quickFade()),
+          exit = shrinkVertically(AppMotion.spatialSpring()) + fadeOut(AppMotion.quickFade())
+        ) {
+          Column(
+            modifier = Modifier.padding(top = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            Text(
+              text = "Quick Gestures & Tips",
+              fontSize = 12.sp,
+              fontWeight = FontWeight.SemiBold,
+              color = palette.textPrimary
+            )
+            Text(
+              text = "• Pull down on the display or keypad to open History\n" +
+                "• Swipe horizontally on the display to delete characters\n" +
+                "• Swipe left/right across screens to switch Calculator & EMI\n" +
+                "• Material, Mono & Pastel feature animated Expressive icons",
+              fontSize = 11.5.sp,
+              lineHeight = 17.sp,
+              color = palette.textSecondary
+            )
+          }
+        }
+      }
     }
   }
 }
 
+/**
+ * Always-composed fixed-height AccentColorSlot.
+ * Keeps all 7 swatches and horizontalScroll warm in memory and crossfades purely
+ * via GPU graphicsLayer alpha — zero composition/relayout stutter on theme switches.
+ */
 @Composable
 private fun AccentColorSlot(
   supportsCustomAccent: Boolean,
-  isSystemDynamic: Boolean,
+  statusNote: String,
   selectedPreset: AccentPreset,
   haptics: AppHaptics,
   onSelectPreset: (AccentPreset) -> Unit
 ) {
   val palette = LocalCalcPalette.current
+  val pickerAlpha by animateFloatAsState(
+    targetValue = if (supportsCustomAccent) 1f else 0f,
+    animationSpec = AppMotion.quickFade(),
+    label = "accent_picker_alpha"
+  )
 
   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     SectionLabel("Accent Color")
-    // Fixed 52.dp height completely eliminates vertical jumps & relayout stutter
     Box(
       modifier = Modifier
         .fillMaxWidth()
         .height(52.dp),
       contentAlignment = Alignment.CenterStart
     ) {
-      androidx.compose.animation.Crossfade(
-        targetState = supportsCustomAccent,
-        animationSpec = AppMotion.quickFade(),
-        label = "accent_slot_crossfade"
-      ) { showPicker ->
-        if (showPicker) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            AccentPreset.entries.forEach { preset ->
-              val isSelected = selectedPreset == preset
-              val color = if (palette.isDark) preset.darkColor else preset.lightColor
-              val innerSize by androidx.compose.animation.core.animateDpAsState(
-                targetValue = if (isSelected) 34.dp else 38.dp,
-                animationSpec = AppMotion.tactileSpring(),
-                label = "accent_inner_size"
-              )
-              val ringAlpha by animateFloatAsState(
-                targetValue = if (isSelected) 1f else 0f,
-                animationSpec = AppMotion.quickFade(),
-                label = "accent_ring_alpha"
-              )
+      // Layer 1: Always-composed 7 accent swatches
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .graphicsLayer { alpha = pickerAlpha }
+          .horizontalScroll(rememberScrollState(), enabled = supportsCustomAccent),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        AccentPreset.entries.forEach { preset ->
+          val isSelected = selectedPreset == preset
+          val color = if (palette.isDark) preset.darkColor else preset.lightColor
+          val innerScale by animateFloatAsState(
+            targetValue = if (isSelected) 0.88f else 1f,
+            animationSpec = AppMotion.tactileSpring(),
+            label = "accent_inner_scale"
+          )
 
+          Box(
+            modifier = Modifier
+              .size(48.dp)
+              .clip(CircleShape)
+              .clickable(enabled = supportsCustomAccent) {
+                haptics.tap()
+                onSelectPreset(preset)
+              },
+            contentAlignment = Alignment.Center
+          ) {
+            if (isSelected) {
               Box(
                 modifier = Modifier
-                  .size(48.dp)
-                  .clip(CircleShape)
-                  .clickable {
-                    haptics.tap()
-                    onSelectPreset(preset)
-                  },
-                contentAlignment = Alignment.Center
-              ) {
-                if (ringAlpha > 0.01f) {
-                  Box(
-                    modifier = Modifier
-                      .size(44.dp)
-                      .graphicsLayer { alpha = ringAlpha }
-                      .border(2.dp, palette.textPrimary, CircleShape)
-                  )
+                  .size(44.dp)
+                  .border(2.dp, palette.textPrimary, CircleShape)
+              )
+            }
+            Box(
+              modifier = Modifier
+                .size(38.dp)
+                .graphicsLayer {
+                  scaleX = innerScale
+                  scaleY = innerScale
                 }
-                Box(
-                  modifier = Modifier
-                    .size(innerSize)
-                    .clip(CircleShape)
-                    .background(color)
-                    .border(
-                      width = 1.dp,
-                      color = if (palette.isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.12f),
-                      shape = CircleShape
-                    ),
-                  contentAlignment = Alignment.Center
-                ) {
-                  if (isSelected) {
-                    Icon(
-                      imageVector = AppIcons.Check,
-                      contentDescription = "${preset.displayName} selected",
-                      tint = color.contrastContent(),
-                      modifier = Modifier.size(17.dp)
-                    )
-                  }
-                }
+                .clip(CircleShape)
+                .background(color)
+                .border(
+                  width = 1.dp,
+                  color = if (palette.isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.12f),
+                  shape = CircleShape
+                ),
+              contentAlignment = Alignment.Center
+            ) {
+              if (isSelected) {
+                Icon(
+                  imageVector = AppIcons.Check,
+                  contentDescription = "${preset.displayName} selected",
+                  tint = color.contrastContent(),
+                  modifier = Modifier.size(17.dp)
+                )
               }
             }
           }
-        } else {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(44.dp)
-              .clip(RoundedCornerShape(14.dp))
-              .background(palette.pillTrack)
-              .padding(horizontal = 14.dp),
-            contentAlignment = Alignment.CenterStart
-          ) {
-            Text(
-              text = if (isSystemDynamic) {
-                "Colors follow your device wallpaper automatically."
-              } else {
-                "Pastel theme uses a curated fixed color palette."
-              },
-              fontSize = 12.sp,
-              color = palette.textMuted,
-              maxLines = 1
-            )
-          }
+        }
+      }
+
+      // Layer 2: Status banner when custom accents are inactive
+      if (pickerAlpha < 0.99f) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .graphicsLayer { alpha = 1f - pickerAlpha }
+            .clip(RoundedCornerShape(14.dp))
+            .background(palette.pillTrack)
+            .padding(horizontal = 14.dp),
+          contentAlignment = Alignment.CenterStart
+        ) {
+          Text(
+            text = statusNote,
+            fontSize = 12.sp,
+            color = palette.textMuted,
+            maxLines = 1
+          )
         }
       }
     }
@@ -346,10 +424,7 @@ private fun ThemeStyleCard(
   modifier: Modifier = Modifier
 ) {
   val palette = LocalCalcPalette.current
-  val borderColor by animateColorAsState(
-    targetValue = if (selected) palette.accent else palette.divider,
-    label = "theme_card_border"
-  )
+  val borderColor = if (selected) palette.accent else palette.divider
 
   val swatchBrush = remember(style) {
     when (style) {
@@ -366,7 +441,7 @@ private fun ThemeStyleCard(
         listOf(Color(0xFFFBCFE8), Color(0xFFC4B5FD), Color(0xFFA7F3D0))
       )
       AppThemeStyle.MINIMAL -> Brush.linearGradient(
-        listOf(Color(0xFF18181B), Color(0xFF71717A), Color(0xFFE4E4E7))
+        listOf(Color(0xFF0F1012), Color(0xFF6B7280), Color(0xFFF3F4F6))
       )
       AppThemeStyle.DYNAMIC -> Brush.linearGradient(
         listOf(Color(0xFF3B82F6), Color(0xFFEC4899), Color(0xFFF59E0B))
@@ -438,6 +513,7 @@ private fun <T> SegmentedOptionRow(
       val isSelected = value == selected
       val bg by animateColorAsState(
         targetValue = if (isSelected) palette.pillActive else Color.Transparent,
+        animationSpec = AppMotion.colorTransition(),
         label = "seg_bg"
       )
       Box(

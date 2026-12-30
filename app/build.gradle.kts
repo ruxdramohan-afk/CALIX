@@ -8,17 +8,37 @@ android {
   namespace = "com.example.liquidglasscalculator"
   compileSdk = 36
   defaultConfig {
-    applicationId = "com.example.liquidglasscalculator"
+    applicationId = "com.calix.calculator"
     minSdk = 24
     targetSdk = 36
-    versionCode = 6
-    versionName = "1.4.1"
+    versionCode = 7
+    versionName = "2.0.0"
+  }
+
+  signingConfigs {
+    create("release") {
+      val ksPath = System.getenv("CALIX_KEYSTORE_PATH")
+      val ksPass = System.getenv("CALIX_KEYSTORE_PASS")
+      val ksAlias = System.getenv("CALIX_KEY_ALIAS")
+      val keyPass = System.getenv("CALIX_KEY_PASS")
+      if (!ksPath.isNullOrBlank() && !ksPass.isNullOrBlank() && !ksAlias.isNullOrBlank() && !keyPass.isNullOrBlank()) {
+        storeFile = file(ksPath)
+        storePassword = ksPass
+        keyAlias = ksAlias
+        keyPassword = keyPass
+      }
+    }
   }
 
   buildTypes {
     release {
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      val relSigning = signingConfigs.getByName("release")
+      if (relSigning.storeFile != null) {
+        signingConfig = relSigning
+      }
     }
   }
   compileOptions {
@@ -41,6 +61,11 @@ android {
 
 kotlin {
   jvmToolchain(17)
+}
+
+composeCompiler {
+  reportsDestination = layout.buildDirectory.dir("compose_reports")
+  metricsDestination = layout.buildDirectory.dir("compose_reports")
 }
 
 dependencies {

@@ -112,46 +112,35 @@ fun EmiScreen(
     EmiCalculator.calculate(principal, annualRate, tenureMonths, includeBreakdown = showAmortization)
   }
 
-  val animatedPrincipalFrac by animateFloatAsState(
+  val animatedPrincipalFracState = animateFloatAsState(
     targetValue = result.principalFraction,
     animationSpec = AppMotion.expressiveSpring(),
     label = "principal_frac"
   )
-  val animatedMonthlyEmi by animateFloatAsState(
-    targetValue = result.monthlyEmi.toFloat(),
-    animationSpec = AppMotion.expressiveSpring(),
-    label = "monthly_emi_anim"
-  )
-  val animatedTotalInterest by animateFloatAsState(
-    targetValue = result.totalInterest.toFloat(),
-    animationSpec = AppMotion.expressiveSpring(),
-    label = "total_int_anim"
-  )
-  val animatedTotalRepay by animateFloatAsState(
-    targetValue = result.totalRepayment.toFloat(),
-    animationSpec = AppMotion.expressiveSpring(),
-    label = "total_repay_anim"
-  )
-  val principalStrokeDp by animateFloatAsState(
+  val principalStrokeState = animateFloatAsState(
     targetValue = if (selectedSegment == DonutSelection.PRINCIPAL) 19f else 14f,
     animationSpec = AppMotion.tactileSpring(),
     label = "p_stroke"
   )
-  val interestStrokeDp by animateFloatAsState(
+  val interestStrokeState = animateFloatAsState(
     targetValue = if (selectedSegment == DonutSelection.INTEREST) 19f else 14f,
     animationSpec = AppMotion.tactileSpring(),
     label = "i_stroke"
   )
 
-  val glassPanelShape = RoundedCornerShape(palette.panelCornerRadius)
-  val glassPanelBrush = Brush.linearGradient(
-    colors = listOf(palette.panelFillTop, palette.panelFillBottom),
-    start = Offset.Zero,
-    end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
-  )
-  val glassBorderBrush = Brush.linearGradient(
-    colors = listOf(palette.panelBorderTop, palette.panelBorderBottom)
-  )
+  val glassPanelShape = remember(palette.panelCornerRadius) { RoundedCornerShape(palette.panelCornerRadius) }
+  val glassPanelBrush = remember(palette.panelFillTop, palette.panelFillBottom) {
+    Brush.linearGradient(
+      colors = listOf(palette.panelFillTop, palette.panelFillBottom),
+      start = Offset.Zero,
+      end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
+    )
+  }
+  val glassBorderBrush = remember(palette.panelBorderTop, palette.panelBorderBottom) {
+    Brush.linearGradient(
+      colors = listOf(palette.panelBorderTop, palette.panelBorderBottom)
+    )
+  }
 
   val principalColor = palette.accent
   val interestColor = palette.accentSecondary
@@ -188,7 +177,7 @@ fun EmiScreen(
           Spacer(modifier = Modifier.height(2.dp))
           Text(
             text = if (result.isValid) {
-              EmiCalculator.formatCurrency(animatedMonthlyEmi.toDouble().coerceAtLeast(0.0), currencySymbol)
+              EmiCalculator.formatCurrency(result.monthlyEmi, currencySymbol)
             } else {
               "${currencySymbol}0"
             },
@@ -205,7 +194,7 @@ fun EmiScreen(
           }
         }
 
-        // Interactive Principal vs Interest Donut Chart
+        // Interactive Principal vs Interest Donut Chart (reads animated State strictly inside Canvas)
         Box(
           modifier = Modifier
             .size(116.dp)
@@ -216,9 +205,8 @@ fun EmiScreen(
                 val dx = offset.x - cx
                 val dy = offset.y - cy
                 var angleDeg = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
-                // Align 0 deg to top (-90 deg)
                 angleDeg = (angleDeg + 90f + 360f) % 360f
-                val principalSweep = animatedPrincipalFrac * 360f
+                val principalSweep = animatedPrincipalFracState.value * 360f
                 haptics.tap()
                 selectedSegment = if (angleDeg <= principalSweep) {
                   if (selectedSegment == DonutSelection.PRINCIPAL) DonutSelection.NONE else DonutSelection.PRINCIPAL
@@ -230,11 +218,11 @@ fun EmiScreen(
           contentAlignment = Alignment.Center
         ) {
           Canvas(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-            val pSweep = animatedPrincipalFrac * 360f
-            val iSweep = (1f - animatedPrincipalFrac) * 360f
+            val pFrac = animatedPrincipalFracState.value
+            val pSweep = pFrac * 360f
+            val iSweep = (1f - pFrac) * 360f
             val gap = if (iSweep > 4f && pSweep > 4f) 5f else 0f
 
-            // Principal arc
             drawArc(
               color = principalColor,
               startAngle = -90f + gap / 2f,
@@ -242,9 +230,8 @@ fun EmiScreen(
               useCenter = false,
               topLeft = Offset.Zero,
               size = Size(size.width, size.height),
-              style = Stroke(width = principalStrokeDp.dp.toPx(), cap = StrokeCap.Round)
+              style = Stroke(width = principalStrokeState.value.dp.toPx(), cap = StrokeCap.Round)
             )
-            // Interest arc
             if (iSweep > 0.5f) {
               drawArc(
                 color = interestColor,
@@ -253,7 +240,7 @@ fun EmiScreen(
                 useCenter = false,
                 topLeft = Offset.Zero,
                 size = Size(size.width, size.height),
-                style = Stroke(width = interestStrokeDp.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = interestStrokeState.value.dp.toPx(), cap = StrokeCap.Round)
               )
             }
           }
@@ -308,7 +295,7 @@ fun EmiScreen(
         )
         BreakdownStatPill(
           label = "Interest",
-          value = EmiCalculator.formatCurrency(animatedTotalInterest.toDouble().coerceAtLeast(0.0), currencySymbol),
+          value = EmiCalculator.formatCurrency(result.totalInterest, currencySymbol),
           dotColor = interestColor,
           selected = selectedSegment == DonutSelection.INTEREST,
           onClick = {
@@ -337,7 +324,7 @@ fun EmiScreen(
           color = palette.textSecondary
         )
         Text(
-          text = EmiCalculator.formatCurrency(animatedTotalRepay.toDouble().coerceAtLeast(0.0), currencySymbol),
+          text = EmiCalculator.formatCurrency(result.totalRepayment, currencySymbol),
           fontSize = 15.sp,
           fontWeight = FontWeight.Bold,
           color = palette.textPrimary

@@ -1,7 +1,6 @@
 package com.example.liquidglasscalculator.ui.theme
 
 import android.os.Build
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -12,8 +11,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +26,7 @@ import com.example.liquidglasscalculator.data.ThemeMode
 data class CalculatorPalette(
   val isDark: Boolean,
   val style: AppThemeStyle,
+  val usesExpressiveIcons: Boolean,
   val background: Color,
   val showAmbientOrbs: Boolean,
   val orbColors: List<Color>,
@@ -67,7 +67,7 @@ data class CalculatorPalette(
   val panelCornerRadius: Dp
 )
 
-val LocalCalcPalette = androidx.compose.runtime.compositionLocalOf<CalculatorPalette> {
+val LocalCalcPalette = compositionLocalOf<CalculatorPalette> {
   buildPalette(AppThemeStyle.LIQUID_GLASS, true, AccentPreset.CYAN, null)
 }
 
@@ -88,6 +88,7 @@ private fun buildPalette(
         CalculatorPalette(
           isDark = true,
           style = style,
+          usesExpressiveIcons = false,
           background = Color(0xFF070B19),
           showAmbientOrbs = true,
           orbColors = listOf(chosenAccent, Color(0xFF7C4DFF), Color(0xFFFF4081)),
@@ -131,6 +132,7 @@ private fun buildPalette(
         CalculatorPalette(
           isDark = false,
           style = style,
+          usesExpressiveIcons = false,
           background = Color(0xFFDCE5F0),
           showAmbientOrbs = true,
           orbColors = listOf(chosenAccent.copy(alpha = 0.48f), Color(0xFF8AB9EC), Color(0xFFE5A4BE)),
@@ -178,6 +180,7 @@ private fun buildPalette(
         CalculatorPalette(
           isDark = true,
           style = style,
+          usesExpressiveIcons = false,
           background = Color(0xFF000000),
           showAmbientOrbs = false,
           orbColors = emptyList(),
@@ -218,14 +221,55 @@ private fun buildPalette(
           panelCornerRadius = 28.dp
         )
       } else {
-        // High contrast light fallback
-        buildPalette(AppThemeStyle.MINIMAL, false, accentPreset, dynamicScheme)
+        // High-contrast crisp daylight fallback for AMOLED
+        CalculatorPalette(
+          isDark = false,
+          style = style,
+          usesExpressiveIcons = false,
+          background = Color(0xFFE9ECF2),
+          showAmbientOrbs = false,
+          orbColors = emptyList(),
+          panelFillTop = Color(0xFFF6F7FA),
+          panelFillBottom = Color(0xFFEDEFF4),
+          panelBorderTop = Color(0xFFD0D6E0),
+          panelBorderBottom = Color(0xFFD0D6E0),
+          panelBorderWidth = 1.dp,
+          numberKeyFillTop = Color(0xFFF3F5F8),
+          numberKeyFillBottom = Color(0xFFE8ECF2),
+          functionKeyFillTop = Color(0xFFD6DCE6),
+          functionKeyFillBottom = Color(0xFFCBD2DF),
+          operatorKeyFillTop = chosenAccent.copy(alpha = 0.22f),
+          operatorKeyFillBottom = chosenAccent.copy(alpha = 0.16f),
+          equalsKeyFillTop = chosenAccent,
+          equalsKeyFillBottom = chosenAccent,
+          keyBorderTop = Color(0xFFD0D6E0),
+          keyBorderBottom = Color(0xFFBFC7D4),
+          keyBorderWidth = 0.9.dp,
+          textPrimary = Color(0xFF0B0E14),
+          textSecondary = Color(0xFF334155),
+          textMuted = Color(0xFF526075),
+          textOperator = chosenAccent,
+          textFunction = Color(0xFF1E293B),
+          textOnEquals = chosenAccent.contrastContent(),
+          accent = chosenAccent,
+          accentSecondary = Color(0xFF334155),
+          accentSoft = chosenAccent.copy(alpha = 0.16f),
+          sheetBackground = Color(0xFFE9ECF2),
+          sheetSurface = Color(0xFFF6F7FA),
+          pillTrack = Color(0xFFD6DCE6),
+          pillActive = Color(0xFFF8FAFC),
+          pillTextActive = Color(0xFF0B0E14),
+          pillTextInactive = Color(0xFF475569),
+          divider = Color(0xFFCFD6E0),
+          danger = Color(0xFFDC2626),
+          keyCornerRadius = 26.dp,
+          panelCornerRadius = 28.dp
+        )
       }
     }
 
     AppThemeStyle.MATERIAL_YOU -> {
-      // Dedicated Material 3 Expressive tonal palette — clearly distinct from wallpaper Dynamic!
-      // Supports custom accent colors across both light and dark modes with crisp surface hierarchy.
+      // Dedicated Material 3 Expressive tonal palette with animated M3 icons & custom accent support
       val bg = if (isDark) Color(0xFF12131A) else Color(0xFFE5E7F0)
       val panelTop = if (isDark) Color(0xFF1F212D) else Color(0xFFF3F4F9)
       val panelBot = if (isDark) Color(0xFF191B26) else Color(0xFFEBEDF5)
@@ -238,6 +282,7 @@ private fun buildPalette(
       CalculatorPalette(
         isDark = isDark,
         style = style,
+        usesExpressiveIcons = true,
         background = bg,
         showAmbientOrbs = false,
         orbColors = emptyList(),
@@ -284,6 +329,7 @@ private fun buildPalette(
         CalculatorPalette(
           isDark = true,
           style = style,
+          usesExpressiveIcons = true,
           background = Color(0xFF1B1626),
           showAmbientOrbs = true,
           orbColors = listOf(Color(0xFFB39DDB), Color(0xFFF48FB1), Color(0xFF80CBC4)),
@@ -327,6 +373,7 @@ private fun buildPalette(
         CalculatorPalette(
           isDark = false,
           style = style,
+          usesExpressiveIcons = true,
           background = Color(0xFFF3DDE9),
           showAmbientOrbs = true,
           orbColors = listOf(Color(0xFFF472B6).copy(alpha = 0.45f), Color(0xFF34D399).copy(alpha = 0.38f), Color(0xFFA78BFA).copy(alpha = 0.45f)),
@@ -370,16 +417,20 @@ private fun buildPalette(
     }
 
     AppThemeStyle.MINIMAL -> {
-      val bg = if (isDark) Color(0xFF121214) else Color(0xFFE6E9EE)
-      val panelTop = if (isDark) Color(0xFF18181B) else Color(0xFFF2F4F7)
-      val panelBot = if (isDark) Color(0xFF18181B) else Color(0xFFECEFF4)
-      val border = if (isDark) Color(0xFF2C2C31) else Color(0xFFCFD5DF)
-      val keyNum = if (isDark) Color(0xFF1C1C20) else Color(0xFFEDF0F4)
-      val keyFunc = if (isDark) Color(0xFF26262B) else Color(0xFFD5DBE5)
-      val keyOp = if (isDark) Color(0xFF27272A) else Color(0xFFCBD3E0)
+      // Strictly monochromatic architectural theme with animated M3 Expressive icons
+      val bg = if (isDark) Color(0xFF0F1012) else Color(0xFFE6E7EA)
+      val panelTop = if (isDark) Color(0xFF17181C) else Color(0xFFF3F4F6)
+      val panelBot = if (isDark) Color(0xFF141518) else Color(0xFFECEDF0)
+      val border = if (isDark) Color(0xFF2B2D33) else Color(0xFFC9CCD3)
+      val keyNum = if (isDark) Color(0xFF1B1D22) else Color(0xFFEEEFF2)
+      val keyFunc = if (isDark) Color(0xFF26282F) else Color(0xFFD5D7DD)
+      val keyOp = if (isDark) Color(0xFF32353E) else Color(0xFFC7CAD2)
+      val monoAccent = if (isDark) Color(0xFFF3F4F6) else Color(0xFF14161A)
+      val monoSecondary = if (isDark) Color(0xFFA1A5AF) else Color(0xFF525660)
       CalculatorPalette(
         isDark = isDark,
         style = style,
+        usesExpressiveIcons = true,
         background = bg,
         showAmbientOrbs = false,
         orbColors = emptyList(),
@@ -394,28 +445,28 @@ private fun buildPalette(
         functionKeyFillBottom = keyFunc,
         operatorKeyFillTop = keyOp,
         operatorKeyFillBottom = keyOp,
-        equalsKeyFillTop = chosenAccent,
-        equalsKeyFillBottom = chosenAccent,
+        equalsKeyFillTop = monoAccent,
+        equalsKeyFillBottom = monoAccent,
         keyBorderTop = border,
         keyBorderBottom = border,
         keyBorderWidth = 0.8.dp,
-        textPrimary = if (isDark) Color(0xFFF4F4F5) else Color(0xFF0F172A),
-        textSecondary = if (isDark) Color(0xFFA1A1AA) else Color(0xFF334155),
-        textMuted = if (isDark) Color(0xFF71717A) else Color(0xFF4B5563),
-        textOperator = chosenAccent,
-        textFunction = if (isDark) Color(0xFFD4D4D8) else Color(0xFF1E293B),
-        textOnEquals = chosenAccent.contrastContent(),
-        accent = chosenAccent,
-        accentSecondary = if (isDark) Color(0xFFD4D4D8) else Color(0xFF334155),
-        accentSoft = chosenAccent.copy(alpha = 0.16f),
+        textPrimary = if (isDark) Color(0xFFF4F5F7) else Color(0xFF111317),
+        textSecondary = if (isDark) Color(0xFFA6AAB4) else Color(0xFF3F434C),
+        textMuted = if (isDark) Color(0xFF747882) else Color(0xFF5B606B),
+        textOperator = if (isDark) Color(0xFFF4F5F7) else Color(0xFF111317),
+        textFunction = if (isDark) Color(0xFFD6D8DE) else Color(0xFF1E2127),
+        textOnEquals = if (isDark) Color(0xFF0F1012) else Color(0xFFF4F5F7),
+        accent = monoAccent,
+        accentSecondary = monoSecondary,
+        accentSoft = if (isDark) Color(0xFF2D2F37) else Color(0xFFD4D7DF),
         sheetBackground = bg,
         sheetSurface = panelTop,
-        pillTrack = if (isDark) Color(0xFF1F1F23) else Color(0xFFD6DCE6),
-        pillActive = if (isDark) Color(0xFF323238) else Color(0xFFF5F7FA),
-        pillTextActive = if (isDark) Color.White else Color(0xFF0F172A),
-        pillTextInactive = if (isDark) Color(0xFF9CA3AF) else Color(0xFF475569),
+        pillTrack = if (isDark) Color(0xFF1E2025) else Color(0xFFD6D8DF),
+        pillActive = if (isDark) Color(0xFF343740) else Color(0xFFF7F8FA),
+        pillTextActive = if (isDark) Color(0xFFF4F5F7) else Color(0xFF111317),
+        pillTextInactive = if (isDark) Color(0xFF9CA0AA) else Color(0xFF4D515B),
         divider = border,
-        danger = Color(0xFFDC2626),
+        danger = if (isDark) Color(0xFFD4D6DC) else Color(0xFF2A2D34),
         keyCornerRadius = 18.dp,
         panelCornerRadius = 22.dp
       )
@@ -430,6 +481,7 @@ private fun buildPalette(
         CalculatorPalette(
           isDark = isDark,
           style = style,
+          usesExpressiveIcons = false,
           background = bg,
           showAmbientOrbs = true,
           orbColors = listOf(primary.copy(alpha = 0.7f), tertiary.copy(alpha = 0.6f), secondary.copy(alpha = 0.5f)),
@@ -470,13 +522,16 @@ private fun buildPalette(
           panelCornerRadius = 32.dp
         )
       } else {
-        // Fallback for Android < 12
         buildPalette(AppThemeStyle.LIQUID_GLASS, isDark, accentPreset, null)
       }
     }
   }
 }
 
+/**
+ * Provides an immutable CalculatorPalette that changes strictly once per theme change
+ * (never emitting 30+ frame-by-frame CompositionLocal invalidations across the tree).
+ */
 @Composable
 fun LiquidGlassCalculatorTheme(
   themeStyle: AppThemeStyle = AppThemeStyle.LIQUID_GLASS,
@@ -492,55 +547,40 @@ fun LiquidGlassCalculatorTheme(
   }
 
   val context = LocalContext.current
-  val dynamicScheme = if (
-    themeStyle == AppThemeStyle.DYNAMIC &&
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-  ) {
-    if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-  } else {
-    null
+  val dynamicScheme = remember(themeStyle, isDark) {
+    if (themeStyle == AppThemeStyle.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+      null
+    }
   }
 
-  val targetPalette = androidx.compose.runtime.remember(themeStyle, isDark, accentPreset, dynamicScheme) {
+  val palette = remember(themeStyle, isDark, accentPreset, dynamicScheme) {
     buildPalette(themeStyle, isDark, accentPreset, dynamicScheme)
   }
 
-  // Animate only core backdrop/accent surfaces to avoid 33-way per-frame tree invalidation
-  val animSpec = AppMotion.colorTransition()
-  val bg by animateColorAsState(targetPalette.background, animSpec, label = "th_bg")
-  val accent by animateColorAsState(targetPalette.accent, animSpec, label = "th_acc")
-  val sheetBg by animateColorAsState(targetPalette.sheetBackground, animSpec, label = "th_shBg")
-
-  val palette = androidx.compose.runtime.remember(targetPalette, bg, accent, sheetBg) {
-    targetPalette.copy(
-      background = bg,
-      accent = accent,
-      sheetBackground = sheetBg
-    )
-  }
-
-  val colorScheme = androidx.compose.runtime.remember(targetPalette, dynamicScheme, isDark) {
+  val colorScheme = remember(palette, dynamicScheme, isDark) {
     dynamicScheme ?: if (isDark) {
       darkColorScheme(
-        primary = targetPalette.accent,
-        onPrimary = targetPalette.textOnEquals,
-        secondary = targetPalette.accentSecondary,
-        background = targetPalette.background,
-        onBackground = targetPalette.textPrimary,
-        surface = targetPalette.sheetBackground,
-        onSurface = targetPalette.textPrimary,
-        error = targetPalette.danger
+        primary = palette.accent,
+        onPrimary = palette.textOnEquals,
+        secondary = palette.accentSecondary,
+        background = palette.background,
+        onBackground = palette.textPrimary,
+        surface = palette.sheetBackground,
+        onSurface = palette.textPrimary,
+        error = palette.danger
       )
     } else {
       lightColorScheme(
-        primary = targetPalette.accent,
-        onPrimary = targetPalette.textOnEquals,
-        secondary = targetPalette.accentSecondary,
-        background = targetPalette.background,
-        onBackground = targetPalette.textPrimary,
-        surface = targetPalette.sheetBackground,
-        onSurface = targetPalette.textPrimary,
-        error = targetPalette.danger
+        primary = palette.accent,
+        onPrimary = palette.textOnEquals,
+        secondary = palette.accentSecondary,
+        background = palette.background,
+        onBackground = palette.textPrimary,
+        surface = palette.sheetBackground,
+        onSurface = palette.textPrimary,
+        error = palette.danger
       )
     }
   }

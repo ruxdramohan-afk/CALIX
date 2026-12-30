@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,14 +21,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,9 +50,9 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorySheet(
+  visible: Boolean,
   entries: List<HistoryEntry>,
   haptics: AppHaptics,
   onInsertResult: (HistoryEntry) -> Unit,
@@ -65,19 +61,11 @@ fun HistorySheet(
   onDismiss: () -> Unit
 ) {
   val palette = LocalCalcPalette.current
-  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-  ModalBottomSheet(
-    onDismissRequest = onDismiss,
-    sheetState = sheetState,
-    containerColor = palette.sheetBackground,
-    contentColor = palette.textPrimary,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-  ) {
+  ExpressiveOverlaySheet(visible = visible, onDismiss = onDismiss) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .navigationBarsPadding()
         .padding(horizontal = 20.dp)
         .padding(bottom = 16.dp)
     ) {
@@ -239,7 +227,6 @@ fun HistorySheet(
                   )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                // Properly sized, unclipped circular delete button with generous touch target
                 Box(
                   modifier = Modifier
                     .size(40.dp)
@@ -271,13 +258,16 @@ fun HistorySheet(
   }
 }
 
+private val timeFmt = ThreadLocal.withInitial { SimpleDateFormat("h:mm a", Locale.getDefault()) }
+private val dayFmt = ThreadLocal.withInitial { SimpleDateFormat("d MMM", Locale.getDefault()) }
+private val fullFmt = ThreadLocal.withInitial { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
+
 private fun formatTimestamp(millis: Long): String {
   if (millis <= 0L) return "Unknown time"
   val date = Date(millis)
   val nowCal = Calendar.getInstance()
   val itemCal = Calendar.getInstance().apply { time = date }
-  val timeFormat = SimpleDateFormat("h:mm a", Locale.getDefault())
-  val timeStr = timeFormat.format(date)
+  val timeStr = timeFmt.get()?.format(date).orEmpty()
 
   return when {
     nowCal.get(Calendar.YEAR) == itemCal.get(Calendar.YEAR) &&
@@ -289,12 +279,10 @@ private fun formatTimestamp(millis: Long): String {
       "Yesterday, $timeStr"
     }
     nowCal.get(Calendar.YEAR) == itemCal.get(Calendar.YEAR) -> {
-      val dayFormat = SimpleDateFormat("d MMM", Locale.getDefault())
-      "${dayFormat.format(date)}, $timeStr"
+      "${dayFmt.get()?.format(date).orEmpty()}, $timeStr"
     }
     else -> {
-      val fullFormat = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
-      "${fullFormat.format(date)}, $timeStr"
+      "${fullFmt.get()?.format(date).orEmpty()}, $timeStr"
     }
   }
 }

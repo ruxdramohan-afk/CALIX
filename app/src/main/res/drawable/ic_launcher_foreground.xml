@@ -1,106 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Frosted translucent glass squircle card (safe zone centered 30..78) -->
-    <path android:pathData="M42,29 L66,29 C73.2,29 79,34.8 79,42 L79,66 C79,73.2 73.2,79 66,79 L42,79 C34.8,79 29,73.2 29,66 L29,42 C29,34.8 34.8,29 42,29 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="29"
-                android:startY="29"
-                android:endX="79"
-                android:endY="79"
-                android:type="linear">
-                <item android:color="#4DFFFFFF" android:offset="0.0" />
-                <item android:color="#1EFFFFFF" android:offset="0.55" />
-                <item android:color="#14AEEBFF" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <!-- Outer minimal geometric frame (centered in 30..78 safe zone) -->
+    <path
+        android:fillColor="#14FFFFFF"
+        android:strokeColor="#F4F5F7"
+        android:strokeWidth="2.4"
+        android:pathData="M41,30 L67,30 C73.1,30 78,34.9 78,41 L78,67 C78,73.1 73.1,78 67,78 L41,78 C34.9,78 30,73.1 30,67 L30,41 C30,34.9 34.9,30 41,30 Z" />
 
-    <!-- Diagonal liquid glass sheen highlight -->
-    <path android:pathData="M42,29 L66,29 C72.5,29 78,33.8 78.8,40.1 L29.2,59 C29,57 29,44 29,42 C29,34.8 34.8,29 42,29 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="32"
-                android:startY="28"
-                android:endX="60"
-                android:endY="56"
-                android:type="linear">
-                <item android:color="#36FFFFFF" android:offset="0.0" />
-                <item android:color="#00FFFFFF" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Specular rim border -->
+    <!-- Subtle internal geometric quadrant hairlines -->
     <path
         android:fillColor="#00000000"
-        android:strokeWidth="1.6"
-        android:pathData="M42,29 L66,29 C73.2,29 79,34.8 79,42 L79,66 C79,73.2 73.2,79 66,79 L42,79 C34.8,79 29,73.2 29,66 L29,42 C29,34.8 34.8,29 42,29 Z">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:startX="29"
-                android:startY="29"
-                android:endX="79"
-                android:endY="79"
-                android:type="linear">
-                <item android:color="#CCFFFFFF" android:offset="0.0" />
-                <item android:color="#33FFFFFF" android:offset="0.5" />
-                <item android:color="#8000E5FF" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+        android:strokeColor="#28FFFFFF"
+        android:strokeWidth="1.0"
+        android:pathData="M54,33 L54,75 M33,54 L75,54" />
 
-    <!-- Top-left: Plus symbol (+) -->
+    <!-- Top-left: Plus (+) -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#F5FFFFFF"
-        android:strokeWidth="3.2"
+        android:strokeColor="#F4F5F7"
+        android:strokeWidth="2.6"
         android:strokeLineCap="round"
-        android:pathData="M43.5,39 L43.5,48 M39,43.5 L48,43.5" />
+        android:pathData="M43,38.5 L43,46.5 M39,42.5 L47,42.5" />
 
-    <!-- Top-right: Minus symbol (−) -->
+    <!-- Top-right: Minus (−) -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#E8FFFFFF"
-        android:strokeWidth="3.2"
+        android:strokeColor="#D0D4DC"
+        android:strokeWidth="2.6"
         android:strokeLineCap="round"
-        android:pathData="M60,43.5 L69,43.5" />
+        android:pathData="M61,42.5 L69,42.5" />
 
-    <!-- Bottom-left: Multiply symbol (×) -->
+    <!-- Bottom-left: Multiply (×) -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#E8FFFFFF"
-        android:strokeWidth="3.1"
+        android:strokeColor="#D0D4DC"
+        android:strokeWidth="2.5"
         android:strokeLineCap="round"
-        android:pathData="M40.3,61.3 L46.7,67.7 M46.7,61.3 L40.3,67.7" />
+        android:pathData="M40.2,62.2 L45.8,67.8 M45.8,62.2 L40.2,67.8" />
 
-    <!-- Bottom-right: Luminous Cyan Equals tile -->
-    <path android:pathData="M61.5,56.5 L67.5,56.5 C70.8,56.5 73.5,59.2 73.5,62.5 L73.5,66.5 C73.5,69.8 70.8,72.5 67.5,72.5 L61.5,72.5 C58.2,72.5 55.5,69.8 55.5,66.5 L55.5,62.5 C55.5,59.2 58.2,56.5 61.5,56.5 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="55.5"
-                android:startY="56.5"
-                android:endX="73.5"
-                android:endY="72.5"
-                android:type="linear">
-                <item android:color="#FF00F0FF" android:offset="0.0" />
-                <item android:color="#FF00B8D4" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <!-- Bottom-right: High-contrast monochrome white tile -->
+    <path
+        android:fillColor="#F4F5F7"
+        android:pathData="M60.5,57 L69.5,57 C72.0,57 74,59.0 74,61.5 L74,69.5 C74,72.0 72.0,74 69.5,74 L60.5,74 C58.0,74 56,72.0 56,69.5 L56,61.5 C56,59.0 58.0,57 60.5,57 Z" />
 
-    <!-- Bottom-right: Dark crisp Equals (=) inside cyan tile -->
+    <!-- Bottom-right: Obsidian Equals (=) -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#061224"
-        android:strokeWidth="2.8"
+        android:strokeColor="#0B0C0E"
+        android:strokeWidth="2.5"
         android:strokeLineCap="round"
-        android:pathData="M60.2,62.3 L68.8,62.3 M60.2,66.7 L68.8,66.7" />
-
+        android:pathData="M61,63.2 L69,63.2 M61,67.8 L69,67.8" />
 </vector>
