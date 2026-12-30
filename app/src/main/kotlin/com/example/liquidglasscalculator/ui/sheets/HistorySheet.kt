@@ -245,7 +245,7 @@ fun HistorySheet(
                   Icon(
                     imageVector = AppIcons.Delete,
                     contentDescription = null,
-                    tint = palette.danger.copy(alpha = 0.85f),
+                    tint = palette.danger,
                     modifier = Modifier.size(18.dp)
                   )
                 }

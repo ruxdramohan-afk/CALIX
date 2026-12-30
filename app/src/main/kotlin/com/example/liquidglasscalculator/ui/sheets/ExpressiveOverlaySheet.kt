@@ -3,6 +3,7 @@ package com.example.liquidglasscalculator.ui.sheets
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -89,7 +90,7 @@ fun ExpressiveOverlaySheet(
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .graphicsLayer { alpha = scrimAlpha.value * 0.56f }
+        .graphicsLayer { alpha = scrimAlpha.value * (if (palette.isDark) 0.62f else 0.44f) }
         .background(Color.Black)
         .pointerInput(Unit) {
           awaitPointerEventScope {
@@ -115,6 +116,11 @@ fun ExpressiveOverlaySheet(
         }
         .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
         .background(palette.sheetBackground)
+        .border(
+          1.dp,
+          palette.divider,
+          RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        )
         // Consume background taps so they don't fall through to scrim
         .pointerInput(Unit) {
           awaitPointerEventScope {
@@ -157,7 +163,7 @@ fun ExpressiveOverlaySheet(
             .width(40.dp)
             .height(4.dp)
             .clip(CircleShape)
-            .background(palette.textMuted.copy(alpha = 0.35f))
+            .background(palette.textMuted.copy(alpha = 0.54f))
         )
       }
 

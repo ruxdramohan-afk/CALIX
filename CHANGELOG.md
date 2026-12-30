@@ -2,6 +2,17 @@
 
 All notable changes to **CALIX** (formerly PrismCalc) will be documented in this file.
 
+## [2.0.1] - 2026-12-30
+
+### Light & Dark Color Optimization
+- **Eliminated Light Mode Display & Key Whitewash**: Removed hardcoded `30%` white display sheen and `24%` white button sheen glazes that washed light-mode panels out to near-`#FFFFFF`; replaced with `CalculatorPalette.sheenAlpha` (`0.05f–0.06f` subtle highlight for translucent Liquid Glass, Pastel, and Dynamic light themes; `0f` crisp matte for Mono, Material, and AMOLED daylight).
+- **Grounded Daylight Canvas & Display Contrast (`Theme.kt`)**: Rebalanced light-mode backgrounds, frosted display panels, number/function/operator keys, and segmented pills across all 6 themes (**Liquid Glass**, **AMOLED Black Daylight**, **Material**, **Pastel**, **Mono**, and **Dynamic**) so display figures and keys stand out clearly without eye glare.
+- **Tuned Dynamic & Dark Mode Readability**: Grounded `Dynamic` light wallpaper schemes via `surfaceDim`/`outlineVariant` blending and added automatic WCAG `ensureInkContrast` and `contrastContent()` ratio guards (`>= 4.5:1` across all 84 theme × mode × accent combinations, verified by `ThemeContrastTest`).
+- **Crisper Chrome & Micro-Controls**: Improved contrast of the display pull-down handle bar, `"Pull down for history"` hint, disabled `MC`/`MR` chips, Copy/Paste pills, overlay sheet borders/scrims, History delete icon, and dark/light `AccentPreset` swatches.
+
+### Versioning
+- Bumped `versionCode` to `8` and `versionName` to `2.0.1`.
+
 ## [2.0.0] - 2026-12-30
 
 ### Rebrand to CALIX

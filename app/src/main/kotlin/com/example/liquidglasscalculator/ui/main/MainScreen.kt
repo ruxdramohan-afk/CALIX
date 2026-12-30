@@ -1227,7 +1227,7 @@ private fun GlassDisplayPanel(
         )
         val sheenBrush = Brush.linearGradient(
           colors = listOf(
-            Color.White.copy(alpha = if (palette.isDark) 0.10f else 0.30f),
+            Color.White.copy(alpha = palette.sheenAlpha),
             Color.Transparent
           ),
           start = Offset.Zero,
@@ -1243,7 +1243,9 @@ private fun GlassDisplayPanel(
 
         onDrawBehind {
           drawRoundRect(brush = fillBrush, cornerRadius = cr)
-          drawRoundRect(brush = sheenBrush, cornerRadius = cr)
+          if (palette.sheenAlpha > 0.001f) {
+            drawRoundRect(brush = sheenBrush, cornerRadius = cr)
+          }
           if (strokeW > 0f) {
             drawRoundRect(
               brush = borderBrush,
@@ -1254,7 +1256,7 @@ private fun GlassDisplayPanel(
           val p = shimmerProgress.value
           if (p > 0f && p < 1f) {
             val sweepX = size.width * (p * 1.6f - 0.3f)
-            val sweepAlpha = (1f - abs(p - 0.5f) * 2f) * (if (palette.isDark) 0.22f else 0.32f)
+            val sweepAlpha = (1f - abs(p - 0.5f) * 2f) * (if (palette.isDark) 0.22f else 0.26f)
             drawRect(
               brush = Brush.linearGradient(
                 colors = listOf(
@@ -1351,7 +1353,7 @@ private fun GlassDisplayPanel(
         .width(40.dp)
         .height(4.dp)
         .clip(CircleShape)
-        .background(palette.textMuted.copy(alpha = 0.34f))
+        .background(palette.textMuted.copy(alpha = 0.56f))
     )
 
     Row(
@@ -1386,8 +1388,9 @@ private fun GlassDisplayPanel(
         } else {
           Text(
             text = "Pull down for history",
-            fontSize = 10.sp,
-            color = palette.textMuted.copy(alpha = 0.68f)
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = palette.textMuted
           )
         }
       }
@@ -1485,6 +1488,7 @@ private fun SmallDisplayIconBtn(
       }
       .clip(CircleShape)
       .background(palette.pillTrack)
+      .border(0.7.dp, palette.divider, CircleShape)
       .clickable(
         interactionSource = interactionSource,
         indication = null,
@@ -1519,7 +1523,7 @@ private fun UtilityChip(
   )
   val bg = if (active) palette.accentSoft else palette.pillTrack
   val fg = when {
-    !enabled -> palette.textMuted.copy(alpha = 0.45f)
+    !enabled -> palette.textMuted.copy(alpha = 0.62f)
     active -> palette.accent
     else -> palette.textSecondary
   }
@@ -1664,6 +1668,7 @@ private fun ExpressiveCalcButton(
   val borderTop = palette.keyBorderTop
   val borderBottom = palette.keyBorderBottom
   val isDark = palette.isDark
+  val keySheenAlpha = palette.sheenAlpha
   val glowColor = when {
     style == ButtonStyle.Equals -> if (textColor.red > 0.5f) Color.White else Color.Black
     isDark -> Color.White
@@ -1672,7 +1677,7 @@ private fun ExpressiveCalcButton(
   val glowPeakAlpha = when {
     style == ButtonStyle.Equals -> 0.28f
     isDark -> 0.26f
-    else -> 0.20f
+    else -> 0.22f
   }
 
   Box(
@@ -1691,7 +1696,7 @@ private fun ExpressiveCalcButton(
         )
         val sheenBrush = Brush.linearGradient(
           colors = listOf(
-            Color.White.copy(alpha = if (isDark) 0.10f else 0.24f),
+            Color.White.copy(alpha = keySheenAlpha),
             Color.Transparent
           ),
           start = Offset.Zero,
@@ -1706,7 +1711,9 @@ private fun ExpressiveCalcButton(
 
         onDrawBehind {
           drawRoundRect(brush = fillBrush, cornerRadius = cr)
-          drawRoundRect(brush = sheenBrush, cornerRadius = cr)
+          if (keySheenAlpha > 0.001f) {
+            drawRoundRect(brush = sheenBrush, cornerRadius = cr)
+          }
           if (sw > 0f) {
             drawRoundRect(brush = borderBrush, cornerRadius = cr, style = Stroke(width = sw))
           }

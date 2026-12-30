@@ -23,13 +23,13 @@ enum class ThemeMode(val displayName: String) {
 }
 
 enum class AccentPreset(val displayName: String, val darkColor: Color, val lightColor: Color) {
-  CYAN("Cyan", Color(0xFF00E5FF), Color(0xFF00838F)),
-  INDIGO("Indigo", Color(0xFF7C4DFF), Color(0xFF5E35B1)),
-  EMERALD("Emerald", Color(0xFF00E676), Color(0xFF00894B)),
-  CORAL("Coral", Color(0xFFFF6E40), Color(0xFFD84315)),
-  ROSE("Rose", Color(0xFFFF4081), Color(0xFFC2185B)),
-  AMBER("Amber", Color(0xFFFFD740), Color(0xFFF57F17)),
-  SKY("Sky", Color(0xFF448AFF), Color(0xFF1565C0))
+  CYAN("Cyan", Color(0xFF00E5FF), Color(0xFF006978)),
+  INDIGO("Indigo", Color(0xFF9B82FF), Color(0xFF4C28A8)),
+  EMERALD("Emerald", Color(0xFF00E676), Color(0xFF0A6E43)),
+  CORAL("Coral", Color(0xFFFF7A52), Color(0xFFBF360C)),
+  ROSE("Rose", Color(0xFFFF5C93), Color(0xFFB01550)),
+  AMBER("Amber", Color(0xFFFFD54F), Color(0xFFB45309)),
+  SKY("Sky", Color(0xFF5FA3FF), Color(0xFF1350A8))
 }
 
 @Immutable

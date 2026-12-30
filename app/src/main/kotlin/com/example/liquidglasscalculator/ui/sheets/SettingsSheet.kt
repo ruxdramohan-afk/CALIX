@@ -244,7 +244,7 @@ fun SettingsSheet(
               color = palette.textPrimary
             )
             Text(
-              text = "Version 2.0.0 • Precision Calculator & EMI",
+              text = "Version 2.0.1 • Precision Calculator & EMI",
               fontSize = 12.sp,
               color = palette.textMuted
             )
