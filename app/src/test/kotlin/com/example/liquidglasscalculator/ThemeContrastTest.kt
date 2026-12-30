@@ -80,10 +80,15 @@ class ThemeContrastTest {
           val resolvedPanelBot = p.panelFillBottom.compositeOver(p.background)
           val resolvedNumBot = p.numberKeyFillBottom.compositeOver(p.background)
           val resolvedFuncBot = p.functionKeyFillBottom.compositeOver(p.background)
+          val resolvedAcBot = p.acKeyFillBottom.compositeOver(p.background)
           val resolvedOpBot = p.operatorKeyFillBottom.compositeOver(p.background)
           val resolvedEqBot = p.equalsKeyFillBottom.compositeOver(p.background)
           val resolvedPillTrack = p.pillTrack.compositeOver(p.background)
           val resolvedPillActive = p.pillActive.compositeOver(resolvedPillTrack)
+
+          if (style == AppThemeStyle.MATERIAL_YOU) {
+            assertTrue("$tag Material must be shadow/border-free", p.keyBorderWidth.value == 0f && p.panelBorderWidth.value == 0f && p.sheenAlpha == 0f)
+          }
 
           if (!isDark) {
             assertTrue("$tag bg too bright: ${p.background.luminance()}", p.background.luminance() <= 0.72f)
@@ -101,6 +106,7 @@ class ThemeContrastTest {
           assertRatio("$tag textMuted/panel", p.textMuted, resolvedPanelBot, 4.5f)
           assertRatio("$tag textOperator/opKey", p.textOperator, resolvedOpBot, 4.5f)
           assertRatio("$tag textFunction/funcKey", p.textFunction, resolvedFuncBot, 4.5f)
+          assertRatio("$tag textOnAc/acKey", p.textOnAc, resolvedAcBot, 4.5f)
           assertRatio("$tag textOnEquals/eqKey", p.textOnEquals, resolvedEqBot, 4.5f)
           assertRatio("$tag accent/panel", p.accent, resolvedPanelBot, 4.5f)
           assertRatio("$tag pillTextActive/pillActive", p.pillTextActive, resolvedPillActive, 4.5f)

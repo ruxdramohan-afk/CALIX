@@ -244,7 +244,7 @@ fun SettingsSheet(
               color = palette.textPrimary
             )
             Text(
-              text = "Version 2.0.1 • Precision Calculator & EMI",
+              text = "Version 2.0.2 • Precision Calculator & EMI",
               fontSize = 12.sp,
               color = palette.textMuted
             )
@@ -273,9 +273,9 @@ fun SettingsSheet(
               color = palette.textPrimary
             )
             Text(
-              text = "• Pull down on the display or keypad to open History\n" +
-                "• Swipe horizontally on the display to delete characters\n" +
-                "• Swipe left/right across screens to switch Calculator & EMI\n" +
+              text = "• Swipe left/right anywhere to switch Calculator & EMI\n" +
+                "• Pull down on the display or keypad to open History\n" +
+                "• Pull up on the display to toggle Aurora Boost\n" +
                 "• Material, Mono & Pastel feature animated Expressive icons",
               fontSize = 11.5.sp,
               lineHeight = 17.sp,

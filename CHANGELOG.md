@@ -2,6 +2,19 @@
 
 All notable changes to **CALIX** (formerly PrismCalc) will be documented in this file.
 
+## [2.0.2] - 2026-12-30
+
+### Responsiveness, Swipe Navigation & Material 3 Redesign
+- **Effortless Calculator <-> EMI Swipe (`MainScreen.kt`)**: Configured `HorizontalPager` with `PagerDefaults.flingBehavior(snapPositionalThreshold = 0.16f, snapAnimationSpec = AppMotion.pagerSnapSpring())` and removed horizontal drag consumption from `GlassDisplayPanel` so horizontal swipes work immediately across the entire screen with minimal drag resistance while preserving vertical pull-down-to-History on both display and keypad.
+- **Zero-Wait Interruptible UI & Touch Handling (`ExpressiveOverlaySheet.kt`, `MainScreen.kt`, `Motion.kt`)**:
+  - Updated `ExpressiveOverlaySheet` to emit `onDismiss()` synchronously on scrim tap, Back, handle flick, or history selection and drop scrim/sheet pointer filters immediately (`visible == false`), eliminating the ~900ms post-dismiss input freeze while remaining smoothly retargetable mid-transition.
+  - Added pixel-thresholded `pagerSnapSpring()` (`visibilityThreshold = 1f`) so `HorizontalPager` never keeps `isScrollInProgress` alive during an invisible sub-pixel tail, paired with `PointerEventPass.Initial` tap/drag tracking in `ExpressiveCalcButton` and `SciKeyButton` so rapid taps never drop during ongoing animations.
+  - Cancelled stale `tabScrollJob` animations immediately on repeated tab switches.
+- **Redesigned Material Theme (`Theme.kt`)**: Replaced bevel borders, gradient mud, and sheen overlays with a clean, flat, shadow-free Material 3 Expressive tonal palette inspired by Google Calculator (`keyBorderWidth = 0.dp`, `panelBorderWidth = 0.dp`, `sheenAlpha = 0f`, full `36.dp` pill keys, dedicated `AC` tertiary accent key, and solid `SolidColor` draw fast-paths in both Dark and Light modes).
+
+### Versioning
+- Bumped `versionCode` to `9` and `versionName` to `2.0.2`.
+
 ## [2.0.1] - 2026-12-30
 
 ### Light & Dark Color Optimization
